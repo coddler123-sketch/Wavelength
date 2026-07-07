@@ -171,6 +171,53 @@ if ('mediaSession' in navigator) {
   });
 }
 
+// ── Crossfade ───────────────────────────────────
+const CROSSFADE_DURATION_MS = 500;
+
+export async function crossfadeStation(newStreamUrl) {
+  if (!state.playing) {
+    state.streamUrl = newStreamUrl;
+    return;
+  }
+
+  const initialVolume = audio.volume;
+  const startTime = performance.now();
+
+  return new Promise((resolve) => {
+    const fadeOut = () => {
+      const elapsed = performance.now() - startTime;
+      const progress = Math.min(1, elapsed / CROSSFADE_DURATION_MS);
+      audio.volume = initialVolume * (1 - progress);
+
+      if (progress < 1) {
+        requestAnimationFrame(fadeOut);
+      } else {
+        audio.volume = 0;
+        state.streamUrl = newStreamUrl;
+        audio.src = newStreamUrl;
+        audio.load();
+        audio.play().catch(() => scheduleReconnect());
+        const fadeInStart = performance.now();
+
+        const fadeIn = () => {
+          const elapsed = performance.now() - fadeInStart;
+          const progress = Math.min(1, elapsed / CROSSFADE_DURATION_MS);
+          audio.volume = initialVolume * progress;
+
+          if (progress < 1) {
+            requestAnimationFrame(fadeIn);
+          } else {
+            audio.volume = initialVolume;
+            resolve();
+          }
+        };
+        requestAnimationFrame(fadeIn);
+      }
+    };
+    requestAnimationFrame(fadeOut);
+  });
+}
+
 // ── Listen Timer ─────────────────────────────────
 function todayKey() {
   const d = new Date();

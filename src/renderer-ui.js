@@ -11,6 +11,7 @@ import {
 } from './station-gain.mjs';
 import { playStopLabel } from './ui-labels.mjs';
 import { t } from './i18n.js';
+import { getHistory, searchHistory, formatHistoryTime } from './history.js';
 
 export { STATION_GAIN_MIN_DB, STATION_GAIN_MAX_DB, STATION_GAIN_STEP_DB, stationGainKey };
 
@@ -574,3 +575,73 @@ export function displayTrackInfo(title) {
     applyMarquee(miniStationName, text);
   }
 }
+
+// ── History Modal ────────────────────────────────
+function renderHistoryList(entries) {
+  const container = document.getElementById('history-list');
+  if (!container) return;
+
+  if (!entries || entries.length === 0) {
+    container.innerHTML = `<div class="history-empty">${t('history.empty', 'Noch keine Songs gehört')}</div>`;
+    return;
+  }
+
+  container.innerHTML = entries
+    .map(
+      (entry) => `
+    <div class="history-item">
+      <div class="history-title">${escapeHtml(entry.title)}</div>
+      <div class="history-meta">
+        <span class="history-station">${escapeHtml(entry.station)}</span>
+        <span class="history-time">${formatHistoryTime(entry.timestamp)}</span>
+      </div>
+    </div>
+  `
+    )
+    .join('');
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+export const showHistoryModal = () => {
+  previousFocus = document.activeElement;
+  const modal = document.getElementById('history-modal');
+  if (!modal) return;
+
+  renderHistoryList(getHistory());
+
+  const listContainer = modal.querySelector('.modal-content');
+  let searchInput = modal.querySelector('[data-history-search]');
+  if (!searchInput && listContainer) {
+    searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'history-search';
+    searchInput.dataset.historySearch = '';
+    searchInput.placeholder = t('filter.search', 'Suchen…');
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value;
+      renderHistoryList(searchHistory(query));
+    });
+    const historyList = modal.querySelector('#history-list');
+    if (historyList) listContainer.insertBefore(searchInput, historyList);
+  }
+
+  modal.classList.remove('hidden');
+  modal.setAttribute('aria-hidden', 'false');
+  if (searchInput) searchInput.focus();
+};
+
+export const hideHistoryModal = () => {
+  const modal = document.getElementById('history-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.setAttribute('aria-hidden', 'true');
+  if (previousFocus && typeof previousFocus.focus === 'function') {
+    previousFocus.focus();
+    previousFocus = null;
+  }
+};

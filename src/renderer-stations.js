@@ -10,7 +10,7 @@ import {
   showToast,
   applyMarquee,
 } from './renderer-ui.js';
-import { startPlay, stopPlay } from './renderer-audio.js';
+import { startPlay, stopPlay, crossfadeStation } from './renderer-audio.js';
 import { escapeHtml, safeHttpUrl } from './renderer-sanitize.mjs';
 import { shouldSuppressMainAutoplay, shouldRestartPlayback } from './station-selection.mjs';
 import { t, displayGenre } from './i18n.js';
@@ -272,8 +272,15 @@ export function selectStation(station, options = {}) {
   if (!station) return;
   const { syncMain = true, startWhenStopped = true } = options;
   const wasPlaying = state.playing;
+  const oldStreamUrl = state.streamUrl;
   state.activeStation = station;
-  state.streamUrl = station.streamUrl;
+
+  if (wasPlaying && oldStreamUrl && station.streamUrl !== oldStreamUrl) {
+    crossfadeStation(station.streamUrl);
+  } else {
+    state.streamUrl = station.streamUrl;
+  }
+
   applyStationGain();
 
   addRecentStation(station.id);

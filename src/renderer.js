@@ -1,6 +1,7 @@
 import { loadSettings, saveSettings, applyTheme } from './settings.js';
 import { setLang, t, applyI18n, displayGenre } from './i18n.js';
 import { state } from './renderer-state.js';
+import { recordTrackHistory, clearHistory } from './history.js';
 import {
   LS,
   loadInt,
@@ -28,6 +29,8 @@ import {
   hideAboutModal,
   showShortcutsModal,
   hideShortcutsModal,
+  showHistoryModal,
+  hideHistoryModal,
   collectListenData,
   stationNameKey,
 } from './renderer-ui.js';
@@ -504,7 +507,7 @@ api.onSetStation((station) => {
 let lastNotifiedTrack = '';
 api.onTrackInfo((title) => {
   displayTrackInfo(title);
-  recordTrackHistory(title);
+  recordTrackHistory(title, state.activeStation?.name, state.activeStation?.bitrate);
   updateMediaSession(state.playing);
   const track = String(title || '').trim();
   if (
@@ -576,79 +579,7 @@ function showOnboarding() {
   showSlide(0);
 }
 
-// ── Track History ────────────────────────────────
-const HISTORY_KEY = 'wl.trackHistory';
-const HISTORY_MAX = 30;
-
-function loadHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-function recordTrackHistory(title) {
-  if (!title || typeof title !== 'string' || !title.trim()) return;
-  const trimmed = title.trim();
-  if (!state.activeStation) return;
-  const history = loadHistory();
-  if (history[0] && history[0].title === trimmed) return;
-  history.unshift({
-    ts: Date.now(),
-    stationId: state.activeStation.id,
-    stationName: state.activeStation.name,
-    title: trimmed,
-  });
-  if (history.length > HISTORY_MAX) history.length = HISTORY_MAX;
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  } catch {
-    /* localStorage full or unavailable */
-  }
-}
-function formatRelative(ts) {
-  const sec = Math.floor((Date.now() - ts) / 1000);
-  if (sec < 60) return 'gerade eben';
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `vor ${min} min`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `vor ${hr} h`;
-  const d = Math.floor(hr / 24);
-  return `vor ${d} Tag${d > 1 ? 'en' : ''}`;
-}
-function renderHistory() {
-  const list = document.getElementById('history-list');
-  if (!list) return;
-  const history = loadHistory();
-  list.innerHTML = '';
-  if (history.length === 0) {
-    list.innerHTML = '<div class="history-empty">Noch nichts gehört.</div>';
-    return;
-  }
-  for (const entry of history) {
-    const item = document.createElement('div');
-    item.className = 'history-item';
-    const title = document.createElement('div');
-    title.className = 'history-title';
-    title.textContent = entry.title;
-    const meta = document.createElement('div');
-    meta.className = 'history-meta';
-    meta.textContent = `${entry.stationName} · ${formatRelative(entry.ts)}`;
-    item.appendChild(title);
-    item.appendChild(meta);
-    list.appendChild(item);
-  }
-}
-function showHistoryModal() {
-  const modal = document.getElementById('history-modal');
-  if (!modal) return;
-  renderHistory();
-  modal.classList.remove('hidden');
-}
-function hideHistoryModal() {
-  document.getElementById('history-modal')?.classList.add('hidden');
-}
-
+// ── Track History wiring (implementation in history.js) ──
 safeAddListener('track-info-container', 'click', showHistoryModal);
 const tic = document.getElementById('track-info-container');
 if (tic) {
@@ -664,8 +595,8 @@ if (tic) {
 }
 safeAddListener('history-close-btn', 'click', hideHistoryModal);
 safeAddListener('history-clear-btn', 'click', () => {
-  localStorage.removeItem(HISTORY_KEY);
-  renderHistory();
+  clearHistory();
+  showHistoryModal();
 });
 const historyModalEl = document.getElementById('history-modal');
 if (historyModalEl) {
