@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.1
+
+- fix(ci): restore station health checks
+- Revert "test: trivial whitespace change to trigger graphify hook (will revert)"
+- test: trivial whitespace change to trigger graphify hook (will revert)
+- test: verify graphify post-commit hook after BOM fix
+- chore: wire graphify knowledge graph into CLAUDE.md
+- style(ui): match history search input styling with station search
+- feat(player): add song history and crossfade on station switch
+
 ## 1.12.0
 
 - feat(eq): highlight active preset in equalizer popover
