@@ -72,7 +72,7 @@
   {
     "id": "bayern3",
     "name": "Bayern 3",
-    "streamUrl": "https://br-br3-live.cast.addradio.de/br/br3/live/mp3/128/stream.mp3",
+    "streamUrl": "https://dispatcher.rndfnk.com/br/br3/live/mp3/mid",
     "iconUrl": "https://api.ardmediathek.de/image-service/images/urn:ard:image:52fd25fc45de7c6a?w=512",
     "genre": "Pop / Rock",
     "country": "DE",
@@ -82,7 +82,7 @@
   {
     "id": "swr3",
     "name": "SWR3",
-    "streamUrl": "https://swr-swr3-live.cast.addradio.de/swr/swr3/live/mp3/128/stream.mp3",
+    "streamUrl": "https://liveradio.swr.de/sw282p3/swr3/play.mp3",
     "iconUrl": "https://www.swr3.de/assets/swr3/icons/apple-touch-icon.png",
     "genre": "Pop / Rock",
     "country": "DE",
@@ -132,7 +132,7 @@
   {
     "id": "hr3",
     "name": "hr3",
-    "streamUrl": "https://hr-hr3-live.sslcast.addradio.de/hr/hr3/live/mp3/128/stream.mp3",
+    "streamUrl": "https://dispatcher.rndfnk.com/hr/hr3/live/mp3/high",
     "iconUrl": "https://www.hr3.de/favicon.png",
     "genre": "Pop",
     "country": "DE",
@@ -182,7 +182,7 @@
   {
     "id": "radio-nrw",
     "name": "Radio NRW / Lokalradios",
-    "streamUrl": "https://mp3.radiokoeln.c.nmdn.net/ps-radiokoeln/livestream.mp3",
+    "streamUrl": "https://radiokoeln.stream46.radiohost.de/radiokoeln-live_mp3-192",
     "iconUrl": "https://radionrw.de/apple-touch-icon.png",
     "genre": "Pop / Lokal",
     "country": "DE",
@@ -282,7 +282,7 @@
   {
     "id": "mdr-schlagerwelt",
     "name": "MDR Schlagerwelt",
-    "streamUrl": "https://mdr-edge-105c-dus-dtag-cdn.cast.addradio.de/mdr/meineschlagerwelt/sachsenanhalt/mp3/128/stream.mp3",
+    "streamUrl": "https://mdr-284290-0.sslcast.mdr.de/mdr/284290/0/mp3/high/stream.mp3",
     "iconUrl": "https://cdn.mdr.de/resources/global/img/mdrde/favicons/apple-icon-120x120.png",
     "genre": "Schlager",
     "country": "DE",
@@ -302,7 +302,7 @@
   {
     "id": "lofigirl",
     "name": "Lofi Girl",
-    "streamUrl": "https://stream.zeno.fm/0r0xa792fn8uv",
+    "streamUrl": "https://play.streamafrica.net/lofiradio",
     "iconUrl": "https://www.lofigirl.com/assets/images/favicon.png",
     "genre": "Lofi",
     "country": "FR",

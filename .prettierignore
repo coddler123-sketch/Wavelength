@@ -2,3 +2,5 @@ dist
 node_modules
 assets
 tmp
+graphify-out
+graphify-venv

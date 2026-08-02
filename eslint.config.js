@@ -12,7 +12,7 @@ const nodeCommonjs = {
 
 module.exports = [
   {
-    ignores: ['dist/**', 'node_modules/**', 'tmp/**', 'assets/**'],
+    ignores: ['dist/**', 'node_modules/**', 'tmp/**', 'assets/**', 'graphify-out/**', 'graphify-venv/**'],
   },
   js.configs.recommended,
   {

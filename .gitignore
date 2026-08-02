@@ -60,6 +60,8 @@ electron-log.txt
 part1.txt
 part2.txt
 .claude/
+graphify-out/
+graphify-venv/
 
 # Playwright
 test-results/
