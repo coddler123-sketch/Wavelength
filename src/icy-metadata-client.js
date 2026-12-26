@@ -73,6 +73,8 @@ function createIcyMetadataClient(options) {
       const req = client.get(
         streamUrl,
         {
+          // Several stations send LF-only headers, which Node 24 rejects by default.
+          insecureHTTPParser: true,
           headers: {
             'Icy-MetaData': '1',
             'User-Agent': userAgent,
