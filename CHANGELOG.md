@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.2
+
+- fix(ci): publish releases from CI only
+- fix(stations): prevent custom station data loss
+- fix(ui): show toasts above the visualizer canvas
+
 ## 1.12.1
 
 - fix(ci): restore station health checks
