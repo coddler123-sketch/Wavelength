@@ -332,6 +332,19 @@ test('Hörstatistik-Modal zeigt gehörten Sender nach Wiedergabe', async () => {
   await expect(win.locator('#stats-modal')).toBeHidden();
 });
 
+test('Kurzmeldung liegt über dem Visualizer', async () => {
+  const onTop = await win.evaluate(() => {
+    const toast = document.getElementById('viz-toast');
+    toast.textContent = 'Test';
+    toast.classList.add('show');
+    const r = toast.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    toast.classList.remove('show');
+    return hit === toast;
+  });
+  expect(onTop).toBe(true);
+});
+
 test('Modals haben sichtbare Inhalte (kein Zero-Width-Container)', async () => {
   // Track-History-Modal: Inhaltsfläche hat Breite
   await win.locator('#track-info-container').click();
