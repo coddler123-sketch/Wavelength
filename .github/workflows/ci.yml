@@ -44,9 +44,14 @@ jobs:
 
       - run: npm run installer:smoke
 
+      - run: node scripts/release-notes.js > release-notes.md
+
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/*.exe
+            dist/*.exe.blockmap
             dist/latest.yml
+          body_path: release-notes.md
+          fail_on_unmatched_files: true
           generate_release_notes: true

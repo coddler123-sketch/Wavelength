@@ -19,12 +19,10 @@ Use this checklist for a Windows control release after `npm.cmd run verify` is g
 
 ## GitHub Release (auto-update)
 
-`npm run release:<patch|minor|major>` publishes a GitHub release automatically after
-build, tag, and push (via `npm run release:gh`), attaching the installer, `.blockmap`,
-`latest.yml`, and portable exe — these are required for `electron-updater` to find and
-verify updates. If that step fails (e.g. `gh` not installed/authenticated), the script
-prints the exact `npm run release:gh` command to run manually; the commit/tag/push are
-not rolled back.
+`npm run release:<patch|minor|major>` verifies, builds, commits, tags, and pushes. The tag
+triggers CI, which is the only publisher: it builds again and attaches the installer,
+`.blockmap`, `latest.yml`, and portable exe from that one build — `electron-updater` needs
+them to match. If CI fails, publish the local build with `npm run release:gh`.
 
 - [ ] Confirm a GitHub release for the version exists: `gh release view v<version>`.
 - [ ] Confirm it has 4 assets: `Wavelength-Setup-<version>.exe`, `.exe.blockmap`,
