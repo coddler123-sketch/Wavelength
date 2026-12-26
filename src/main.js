@@ -740,6 +740,18 @@ function showShortcutsDialog() {
   }
 }
 
+customStations.setCorruptHandler((backup) => {
+  log('custom-stations-corrupt', backup);
+  if (!Notification.isSupported()) return;
+  const hint = new Notification({
+    title: 'Eigene Sender nicht lesbar',
+    body: 'Die Datei war beschädigt und wurde gesichert. Klick zeigt die Sicherung.',
+    icon: getIconPath('icon.ico'),
+  });
+  hint.on('click', () => shell.showItemInFolder(backup));
+  hint.show();
+});
+
 // ── IPC ───────────────────────────────────────────────────
 ipcMain.on('play-pause', (_, forceState) => togglePlay(forceState));
 ipcMain.on('toggle-pin', togglePin);

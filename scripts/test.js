@@ -937,7 +937,70 @@ const {
   localizeGenreLabel,
   localizeLanguageLabel,
 } = require('../src/stations.js');
+const customStations = require('../src/custom-stations.js');
 Module._load = _origLoad;
+
+// ── custom-stations.js – Schutz vor Datenverlust ──────────────
+const CUSTOM_FILE = path.join(stationsTmpDir, 'custom-stations.json');
+const customFixture = JSON.stringify([{ id: 'custom-1', name: 'Alt', streamUrl: 'https://alt.test/live' }]);
+const newCustom = { name: 'Neu', streamUrl: 'https://neu.test/live' };
+const resetCustomFiles = () => {
+  for (const f of fs.readdirSync(stationsTmpDir)) {
+    if (f.startsWith('custom-stations')) fs.rmSync(path.join(stationsTmpDir, f), { recursive: true });
+  }
+};
+
+test('custom-stations: add, update und remove bleiben gespeichert', () => {
+  resetCustomFiles();
+  assert.deepEqual(customStations.load(), []);
+  const [{ id }] = customStations.add(newCustom);
+  customStations.update(id, { name: 'Umbenannt' });
+  assert.equal(customStations.load()[0].name, 'Umbenannt');
+  customStations.remove(id);
+  assert.deepEqual(customStations.load(), []);
+  assert.deepEqual(
+    fs.readdirSync(stationsTmpDir).filter((f) => f.startsWith('custom-stations')),
+    ['custom-stations.json'],
+    'keine Temp- oder Sicherungsdateien im Normalfall'
+  );
+});
+
+for (const broken of ['[{"id":"custom-1","name":"Al', '{"id":"custom-1"}']) {
+  test(`custom-stations: defekte Datei wird gesichert statt überschrieben (${broken})`, () => {
+    resetCustomFiles();
+    fs.writeFileSync(CUSTOM_FILE, broken);
+    const reported = [];
+    customStations.setCorruptHandler((file) => reported.push(path.basename(file)));
+    customStations.add(newCustom);
+    const backups = fs.readdirSync(stationsTmpDir).filter((f) => f.includes('.corrupt-'));
+    assert.equal(backups.length, 1);
+    assert.deepEqual(reported, backups, 'Sicherung muss genau einmal gemeldet werden');
+    assert.equal(fs.readFileSync(path.join(stationsTmpDir, backups[0]), 'utf8'), broken);
+    assert.equal(customStations.load()[0].name, 'Neu');
+  });
+}
+
+test('custom-stations: gesperrte Datei wird nie überschrieben', (t) => {
+  resetCustomFiles();
+  fs.writeFileSync(CUSTOM_FILE, customFixture);
+  const mock = t.mock.method(fs, 'readFileSync', () => {
+    throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+  });
+  assert.deepEqual(customStations.load(), [], 'load darf den App-Start nicht abbrechen');
+  assert.throws(() => customStations.add(newCustom), { code: 'EBUSY' });
+  assert.throws(() => customStations.update('custom-1', newCustom), { code: 'EBUSY' });
+  assert.throws(() => customStations.remove('custom-1'), { code: 'EBUSY' });
+  mock.mock.restore();
+  assert.equal(fs.readFileSync(CUSTOM_FILE, 'utf8'), customFixture);
+});
+
+test('custom-stations: Schreibfehler wird gemeldet und lässt die alte Datei intakt', () => {
+  resetCustomFiles();
+  fs.writeFileSync(CUSTOM_FILE, customFixture);
+  fs.mkdirSync(`${CUSTOM_FILE}.tmp`);
+  assert.throws(() => customStations.add(newCustom));
+  assert.equal(fs.readFileSync(CUSTOM_FILE, 'utf8'), customFixture);
+});
 
 const minimalDto = {
   stationuuid: 'abc-123',

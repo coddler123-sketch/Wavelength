@@ -804,6 +804,7 @@ function deleteCustomStation(station) {
         populateFilters();
         renderStations();
       } catch (err) {
+        showToast(t('editor.err.save'), { duration: 4000 });
         console.error('[custom-station] delete failed:', err);
       }
     }

@@ -3,28 +3,49 @@ const path = require('path');
 const { app } = require('electron');
 
 const CUSTOM_FILE = path.join(app.getPath('userData'), 'custom-stations.json');
+let onCorrupt = () => {};
 
-function load() {
+function setCorruptHandler(handler) {
+  onCorrupt = handler;
+}
+
+// Throws when the file exists but cannot be read, so callers never save over it.
+function read() {
+  let raw;
   try {
-    if (fs.existsSync(CUSTOM_FILE)) {
-      const data = JSON.parse(fs.readFileSync(CUSTOM_FILE, 'utf8'));
-      if (Array.isArray(data)) return data;
-    }
+    raw = fs.readFileSync(CUSTOM_FILE, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  try {
+    const data = JSON.parse(raw);
+    if (Array.isArray(data)) return data;
   } catch {}
+  const backup = `${CUSTOM_FILE}.corrupt-${Date.now()}`;
+  fs.renameSync(CUSTOM_FILE, backup);
+  onCorrupt(backup);
   return [];
 }
 
-function save(stations) {
+function load() {
   try {
-    fs.mkdirSync(path.dirname(CUSTOM_FILE), { recursive: true });
-    fs.writeFileSync(CUSTOM_FILE, JSON.stringify(stations, null, 2), 'utf8');
+    return read();
   } catch (err) {
-    console.error('[custom-stations] Failed to save:', err.message);
+    console.error('[custom-stations] Failed to load:', err.message);
+    return [];
   }
 }
 
+function save(stations) {
+  const tmp = `${CUSTOM_FILE}.tmp`;
+  fs.mkdirSync(path.dirname(CUSTOM_FILE), { recursive: true });
+  fs.writeFileSync(tmp, JSON.stringify(stations, null, 2), { encoding: 'utf8', flush: true });
+  fs.renameSync(tmp, CUSTOM_FILE);
+}
+
 function add(data) {
-  const stations = load();
+  const stations = read();
   const station = {
     id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
     name: String(data.name || '').trim(),
@@ -41,7 +62,7 @@ function add(data) {
 }
 
 function update(id, data) {
-  const stations = load();
+  const stations = read();
   const idx = stations.findIndex((s) => s.id === id);
   if (idx === -1) return stations;
   stations[idx] = {
@@ -56,9 +77,9 @@ function update(id, data) {
 }
 
 function remove(id) {
-  const stations = load().filter((s) => s.id !== id);
+  const stations = read().filter((s) => s.id !== id);
   save(stations);
   return stations;
 }
 
-module.exports = { load, add, update, remove };
+module.exports = { setCorruptHandler, load, add, update, remove };
