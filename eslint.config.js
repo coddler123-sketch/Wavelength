@@ -45,7 +45,14 @@ module.exports = [
   },
   {
     // Renderer ESM modules, loaded via <script type="module">
-    files: ['src/renderer*.js', 'src/*.mjs', 'src/i18n.js', 'src/ui-labels.mjs', 'src/settings.js'],
+    files: [
+      'src/renderer*.js',
+      'src/*.mjs',
+      'src/i18n.js',
+      'src/ui-labels.mjs',
+      'src/settings.js',
+      'src/tooltip.js',
+    ],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

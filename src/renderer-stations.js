@@ -63,10 +63,52 @@ export function showStationsLoading() {
   list.innerHTML = rows;
 }
 
+// ── Search & Filter State ────────────────────────
+export function updateFilterControls() {
+  const value = (id) => document.getElementById(id)?.value || '';
+  document.getElementById('btn-search-clear')?.classList.toggle('hidden', !value('station-search'));
+
+  const active = [value('genre-filter'), value('lang-filter'), Number(value('bitrate-filter'))];
+  const count = active.filter(Boolean).length;
+  const badge = document.getElementById('filter-count');
+  if (badge) {
+    badge.textContent = count || '';
+    badge.classList.toggle('hidden', !count);
+  }
+  const btn = document.getElementById('btn-filter');
+  if (btn) {
+    const label = count ? t('tooltip.filter.active', count) : t('tooltip.filter');
+    btn.classList.toggle('active', count > 0);
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+  const favBtn = document.getElementById('btn-fav-filter');
+  if (favBtn) {
+    favBtn.classList.toggle('active', state.favFilterActive);
+    favBtn.setAttribute('aria-pressed', String(state.favFilterActive));
+  }
+}
+
+export function clearSearch() {
+  const input = document.getElementById('station-search');
+  input.value = '';
+  renderStations();
+  input.focus();
+}
+
+function resetFilters() {
+  document.getElementById('genre-filter').value = '';
+  document.getElementById('lang-filter').value = '';
+  document.getElementById('bitrate-filter').value = '0';
+  state.favFilterActive = false;
+  clearSearch();
+}
+
 // ── Station List Rendering ───────────────────────
 export function renderStations() {
   const list = document.getElementById('station-list');
   if (!list) return;
+  updateFilterControls();
 
   let stations = filterStations(state.allStations, {
     search: document.getElementById('station-search')?.value || '',
@@ -89,7 +131,7 @@ export function renderStations() {
     const hasFilters = !!(search || genre || lang || bitrate);
 
     let icon, title, hint;
-    if (state.favFilterActive) {
+    if (state.favFilterActive && !hasFilters) {
       icon =
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>';
       title = t('empty.fav.title');
@@ -113,6 +155,14 @@ export function renderStations() {
       <div class="station-empty-title">${title}</div>
       <div class="station-empty-hint">${hint}</div>
     `;
+    if (hasFilters || state.favFilterActive) {
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'station-empty-reset';
+      reset.textContent = t('empty.reset');
+      reset.addEventListener('click', resetFilters);
+      empty.appendChild(reset);
+    }
     list.appendChild(empty);
     return;
   }
@@ -712,6 +762,11 @@ export function initKeyboardNav() {
   if (!searchInput) return;
 
   searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && searchInput.value) {
+      e.stopPropagation();
+      clearSearch();
+      return;
+    }
     const listContainer = document.getElementById('station-list');
     const items = Array.from(listContainer.querySelectorAll('.station-item'));
     if (items.length === 0) return;
@@ -747,6 +802,18 @@ export function initKeyboardNav() {
 // ── Custom Station Editor ────────────────────────
 let _editorPrevFocus = null;
 
+function setFieldError(field, message) {
+  const input = document.getElementById(`station-editor-${field}`);
+  document.getElementById(`station-editor-${field}-error`).textContent = message;
+  input.classList.toggle('input-error', !!message);
+  input.setAttribute('aria-invalid', String(!!message));
+}
+
+function urlError(value, requiredMessage) {
+  if (!value) return requiredMessage;
+  return safeHttpUrl(value) ? '' : t('editor.err.url.invalid');
+}
+
 export function openStationEditor(station = null) {
   _editorPrevFocus = document.activeElement;
   const modal = document.getElementById('station-editor-modal');
@@ -764,8 +831,8 @@ export function openStationEditor(station = null) {
   urlEl.value = station ? station.streamUrl : '';
   genreEl.value = station && station.genre !== 'Eigene' ? station.genre : '';
   iconEl.value = station ? station.iconUrl || '' : '';
-  errorEl.classList.add('hidden');
   errorEl.textContent = '';
+  for (const field of ['name', 'url', 'icon']) setFieldError(field, '');
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
   nameEl.focus();
@@ -854,6 +921,12 @@ export function initStationEditor() {
     if (e.target === modal) closeStationEditor();
   });
 
+  for (const field of ['name', 'url', 'icon']) {
+    document
+      .getElementById(`station-editor-${field}`)
+      .addEventListener('input', () => setFieldError(field, ''));
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('station-editor-id').value;
@@ -862,23 +935,13 @@ export function initStationEditor() {
     const genre = document.getElementById('station-editor-genre').value.trim();
     const iconUrl = document.getElementById('station-editor-icon').value.trim();
 
-    const showErr = (msg) => {
-      errorEl.textContent = msg;
-      errorEl.classList.remove('hidden');
-    };
-    if (!name) {
-      showErr(t('editor.err.name'));
-      document.getElementById('station-editor-name').focus();
-      return;
-    }
-    if (!streamUrl) {
-      showErr(t('editor.err.url'));
-      document.getElementById('station-editor-url').focus();
-      return;
-    }
-    if (!/^https?:\/\//i.test(streamUrl)) {
-      showErr(t('editor.err.url.invalid'));
-      document.getElementById('station-editor-url').focus();
+    errorEl.textContent = '';
+    setFieldError('name', name ? '' : t('editor.err.name'));
+    setFieldError('url', urlError(streamUrl, t('editor.err.url')));
+    setFieldError('icon', urlError(iconUrl, ''));
+    const firstInvalid = form.querySelector('.input-error');
+    if (firstInvalid) {
+      firstInvalid.focus();
       return;
     }
 
@@ -893,7 +956,7 @@ export function initStationEditor() {
       renderStations();
       closeStationEditor();
     } catch (err) {
-      showErr(t('editor.err.save'));
+      errorEl.textContent = t('editor.err.save');
       console.error('[custom-station] save failed:', err);
     } finally {
       saveBtn.disabled = false;

@@ -289,6 +289,12 @@ function speakerSVG(vol) {
   `;
 }
 
+function updateMuteIcons(vol) {
+  const svg = state.muted ? MUTED_SVG : speakerSVG(vol);
+  document.getElementById('mute-icon').innerHTML = svg;
+  document.getElementById('mini-mute-icon').innerHTML = svg;
+}
+
 export function updateVolSlider(val, persist = true) {
   audio.volume = val / 100;
   document.getElementById('vol-slider').value = val;
@@ -312,8 +318,7 @@ export function updateVolSlider(val, persist = true) {
   if (mainOffset !== null) sliderFill(mainEl, mainOffset);
   if (miniOffset !== null) sliderFill(miniEl, miniOffset);
   if (persist) localStorage.setItem(LS.vol, String(val));
-  const isMuteActive = document.body.classList.contains('muted-state');
-  document.getElementById('mute-icon').innerHTML = isMuteActive ? MUTED_SVG : speakerSVG(val);
+  updateMuteIcons(val);
 }
 
 // ── Station Gain ─────────────────────────────────
@@ -391,12 +396,14 @@ export function setPinned(on) {
 }
 
 export function updateMuteLabel() {
-  const muteBtn = document.getElementById('btn-mute');
-  if (!muteBtn) return;
   const label = state.muted ? t('tooltip.unmute') : t('tooltip.mute');
-  muteBtn.setAttribute('aria-label', label);
-  muteBtn.title = label;
-  muteBtn.setAttribute('aria-pressed', String(state.muted));
+  for (const id of ['btn-mute', 'mini-mute']) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    btn.setAttribute('aria-pressed', String(state.muted));
+  }
 }
 
 export function setMuted(on) {
@@ -404,7 +411,7 @@ export function setMuted(on) {
   audio.muted = on;
   document.body.classList.toggle('muted-state', on);
   const vol = parseInt(document.getElementById('vol-slider').value, 10);
-  document.getElementById('mute-icon').innerHTML = on ? MUTED_SVG : speakerSVG(vol);
+  updateMuteIcons(vol);
   updateMuteLabel();
   saveBool(LS.muted, on);
   reportConnectionState(state.playing ? (on ? 'muted' : 'live') : 'stopped');
@@ -532,16 +539,21 @@ export const hideAboutModal = () => {
 };
 
 // ── View ─────────────────────────────────────────
+export function updateViewToggleLabel() {
+  const toggleBtn = document.getElementById('btn-view-toggle');
+  if (!toggleBtn) return;
+  const isList = document.body.classList.contains('view-list-active');
+  const label = isList ? t('tooltip.view.player') : t('tooltip.view.stations');
+  toggleBtn.classList.toggle('active', isList);
+  toggleBtn.setAttribute('aria-pressed', String(isList));
+  toggleBtn.setAttribute('aria-label', label);
+  toggleBtn.title = label;
+}
+
 export function switchView(view) {
   const isList = view === 'list';
   document.body.classList.toggle('view-list-active', isList);
-  const toggleBtn = document.getElementById('btn-view-toggle');
-  if (toggleBtn) {
-    toggleBtn.classList.toggle('active', isList);
-    toggleBtn.setAttribute('aria-pressed', String(isList));
-    toggleBtn.setAttribute('aria-label', isList ? t('tooltip.view.player') : t('tooltip.view.stations'));
-    toggleBtn.setAttribute('title', isList ? t('tooltip.view.player') : t('tooltip.view.stations'));
-  }
+  updateViewToggleLabel();
   if (state.activeStation) setActiveStationName(state.activeStation.name);
   if (isList) {
     setTimeout(() => {

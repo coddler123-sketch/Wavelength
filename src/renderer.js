@@ -1,5 +1,6 @@
+import './tooltip.js';
 import { loadSettings, saveSettings, applyTheme } from './settings.js';
-import { setLang, t, applyI18n } from './i18n.js';
+import { setLang, getLang, t, applyI18n } from './i18n.js';
 import { state } from './renderer-state.js';
 import { recordTrackHistory, clearHistory } from './history.js';
 import {
@@ -25,6 +26,7 @@ import {
   updateTimeTheme,
   setThemeLevel,
   switchView,
+  updateViewToggleLabel,
   setLiveStatus,
   updateMuteLabel,
   showAboutModal,
@@ -48,6 +50,8 @@ import {
 } from './renderer-audio.js';
 import {
   renderStations,
+  clearSearch,
+  updateFilterControls,
   showStationsLoading,
   selectStation,
   populateFilters,
@@ -129,6 +133,7 @@ function resetLocalSettings() {
 safeAddListener('btn-playstop', 'click', () => api.playPause());
 safeAddListener('mini-playstop', 'click', () => api.playPause());
 safeAddListener('btn-mute', 'click', () => api.toggleMute());
+safeAddListener('mini-mute', 'click', () => api.toggleMute());
 safeAddListener('vol-slider', 'input', (e) => updateVolSlider(parseInt(e.target.value, 10)));
 safeAddListener('mini-vol', 'input', (e) => updateVolSlider(parseInt(e.target.value, 10)));
 safeAddListener('btn-pin', 'click', () => api.togglePin());
@@ -155,6 +160,7 @@ safeAddListener('player-fav-btn', 'click', () => {
 
 let searchDebounceTimer;
 safeAddListener('station-search', 'input', () => {
+  updateFilterControls();
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(renderStations, 80);
 });
@@ -163,9 +169,12 @@ safeAddListener('lang-filter', 'change', () => renderStations());
 safeAddListener('bitrate-filter', 'change', () => renderStations());
 safeAddListener('btn-fav-filter', 'click', () => {
   state.favFilterActive = !state.favFilterActive;
-  const btn = document.getElementById('btn-fav-filter');
-  if (btn) btn.classList.toggle('active', state.favFilterActive);
   renderStations();
+});
+safeAddListener('btn-search-clear', 'click', clearSearch);
+safeAddListener('btn-filter', 'click', (e) => {
+  const isHidden = document.getElementById('filter-row').classList.toggle('hidden');
+  e.currentTarget.setAttribute('aria-expanded', String(!isHidden));
 });
 
 // ── Visualizer Context Menu ───────────────────────
@@ -650,7 +659,7 @@ function hideStatsModal() {
   document.getElementById('stats-modal')?.classList.add('hidden');
 }
 safeAddListener('btn-show-stats', 'click', () => {
-  document.getElementById('settings-modal')?.classList.add('hidden');
+  closeSettings();
   showStatsModal();
 });
 safeAddListener('stats-close-btn', 'click', hideStatsModal);
@@ -667,7 +676,7 @@ function applyLanguage(lang) {
   api.setLang(lang);
   applyI18n();
   // applyI18n() resets state-dependent texts to their defaults, so re-render them.
-  switchView(document.body.classList.contains('view-list-active') ? 'list' : 'player');
+  updateViewToggleLabel();
   setLiveStatus(state.connectionState);
   updateMuteLabel();
   updatePlayUI();
@@ -675,6 +684,7 @@ function applyLanguage(lang) {
   updatePlayerFavStar();
   state.visualizer.refreshLabel();
   updateStationSubtitle();
+  updateFilterControls();
 }
 
 // ── Init ─────────────────────────────────────────
@@ -772,14 +782,32 @@ function initSettingsModal() {
 
   openBtn?.addEventListener('click', showSettingsModal);
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) modal.classList.add('hidden');
+    if (e.target === modal) closeSettings();
   });
+  document.getElementById('settings-close-btn')?.addEventListener('click', closeSettings);
   saveBtn?.addEventListener('click', saveAndClose);
 
   document.getElementById('lang-picker')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.lang-btn');
-    if (btn) highlightPicker('lang-picker', btn.dataset.lang, 'data-lang');
+    if (!btn) return;
+    highlightPicker('lang-picker', btn.dataset.lang, 'data-lang');
+    changeLanguage(btn.dataset.lang);
   });
+}
+
+function changeLanguage(lang) {
+  applyLanguage(lang);
+  populateFilters();
+  populateRecents();
+  renderStations();
+}
+
+// Closing without saving takes back the language preview.
+function closeSettings() {
+  document.getElementById('settings-modal')?.classList.add('hidden');
+  const { lang } = loadSettings();
+  if (lang !== getLang()) changeLanguage(lang);
+  document.getElementById('btn-settings')?.focus();
 }
 
 function showSettingsModal() {
@@ -813,14 +841,9 @@ async function saveAndClose() {
   const autoUpdateOn = document.getElementById('setting-autoupdate').checked;
 
   saveSettings({ lang, autoplayOnStart: autoplayOn, startMini, trackNotify });
-  applyLanguage(lang);
-  populateFilters();
-  populateRecents();
-  renderStations();
   api.setAutostart(autostartOn);
   api.setAutoUpdateEnabled(autoUpdateOn);
-
-  document.getElementById('settings-modal')?.classList.add('hidden');
+  closeSettings();
 }
 
 function highlightPicker(pickerId, value, attr) {
