@@ -1285,7 +1285,13 @@ body.muted-state .live-wave span {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s,
+    opacity 0.15s;
   border: 1px solid var(--border);
   -webkit-app-region: no-drag;
 }
@@ -1616,7 +1622,13 @@ input[type='range']:active::-webkit-slider-thumb {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s,
+    box-shadow 0.12s,
+    transform 0.12s,
+    opacity 0.12s;
 }
 .mini-btn:hover {
   background: rgba(255, 255, 255, 0.08);
@@ -2016,7 +2028,13 @@ input[type='range']:active::-webkit-slider-thumb {
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s,
+    box-shadow 0.12s,
+    transform 0.12s,
+    opacity 0.12s;
 }
 .modal-btn:hover {
   background: rgba(255, 255, 255, 0.08);
@@ -2326,7 +2344,13 @@ body.view-list-active .track-info-container {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    opacity 0.15s ease;
   flex-shrink: 0;
 }
 .filter-toggle-btn:hover,
@@ -2355,7 +2379,13 @@ body.view-list-active .track-info-container {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    opacity 0.15s ease;
   flex-shrink: 0;
 }
 .add-station-btn:hover {
@@ -2387,7 +2417,13 @@ body.view-list-active .track-info-container {
   border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
   overflow: hidden;
-  transition: all 0.12s ease;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.12s ease,
+    opacity 0.12s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2488,7 +2524,13 @@ body.view-list-active .track-info-container {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  transition: all 0.12s ease;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.12s ease,
+    opacity 0.12s ease;
   -webkit-app-region: no-drag;
   flex-shrink: 0;
 }
