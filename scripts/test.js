@@ -494,6 +494,38 @@ test('UI Labels: deutsche Status-, Play- und Medienlabels', async () => {
   });
 });
 
+// ── Lesbarkeit ───────────────────────────────────────────────
+test('Kontrast: Text ist auf und in jeder Akzentfarbe lesbar (4,5:1)', async () => {
+  const { contrast, accentSurface, accentOnDark } = await import('../src/accent-contrast.mjs');
+  assert.equal(Math.round(contrast([0, 0, 0], [255, 255, 255])), 21);
+  const hsl = (h, s, l) =>
+    [0, 8, 4].map((n) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    });
+  for (let h = 0; h < 360; h += 3) {
+    for (const s of [0.85, 1]) {
+      const accent = hsl(h, s, 0.52);
+      const { text, from, to } = accentSurface(accent);
+      for (const stop of [from, to]) {
+        assert.ok(contrast(text, stop) >= 4.5, `hsl(${h}): Text auf Akzent ${contrast(text, stop)}`);
+      }
+      assert.ok(contrast(accentOnDark(accent, 5), [23, 32, 41]) >= 5, `hsl(${h}): Akzent als Text`);
+    }
+  }
+});
+
+test('CSS: kleinste Schrift 11 px und Akzentflächen nutzen --on-accent', () => {
+  const css = src('index.css');
+  const sizes = [...css.matchAll(/(?:font-size:|\d{3}) ([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(sizes.length > 40);
+  assert.ok(Math.min(...sizes) >= 11, `Schrift zu klein: ${Math.min(...sizes)}px`);
+  for (const selector of ['.ctrl-btn.lg', '.mini-btn.play-btn', '.modal-btn.primary']) {
+    const rule = css.slice(css.indexOf(`\n${selector} {`)).split('}')[0];
+    assert.ok(rule.includes('color: var(--on-accent)'), `${selector} ohne --on-accent`);
+  }
+});
+
 // ── Übersetzung ──────────────────────────────────────────────
 function i18nKeys(lang) {
   const block = src('i18n.js')

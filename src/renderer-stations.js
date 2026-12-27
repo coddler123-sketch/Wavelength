@@ -14,6 +14,7 @@ import { startPlay, stopPlay, crossfadeStation } from './renderer-audio.js';
 import { escapeHtml, safeHttpUrl } from './renderer-sanitize.mjs';
 import { shouldSuppressMainAutoplay, shouldRestartPlayback } from './station-selection.mjs';
 import { t, displayGenre, displayLanguage } from './i18n.js';
+import { accentSurface, accentOnDark } from './accent-contrast.mjs';
 
 const api = window.electronAPI;
 const { getStationCategory, getLanguageLabel, filterStations, buildRecentsList } = window.utils;
@@ -595,6 +596,12 @@ function updateDynamicThemeFromIcon(iconUrl) {
       r.style.setProperty('--accent', color1);
       r.style.setProperty('--accent2', color2);
       r.style.setProperty('--accent3', color3);
+      const surface = accentSurface(c1);
+      r.style.setProperty('--on-accent', hex(surface.text));
+      r.style.setProperty('--accent-from', hex(surface.from));
+      r.style.setProperty('--accent-to', hex(surface.to));
+      r.style.setProperty('--accent-text', hex(accentOnDark(c1, 5)));
+      r.style.setProperty('--accent2-ui', hex(accentOnDark(c2, 3)));
 
       if (state.visualizer && typeof state.visualizer.setColors === 'function') {
         state.visualizer.setColors(c1, c2, c3);
@@ -612,9 +619,18 @@ function updateDynamicThemeFromIcon(iconUrl) {
 
 function resetDynamicTheme() {
   const r = document.documentElement;
-  r.style.removeProperty('--accent');
-  r.style.removeProperty('--accent2');
-  r.style.removeProperty('--accent3');
+  for (const name of [
+    '--accent',
+    '--accent2',
+    '--accent3',
+    '--on-accent',
+    '--accent-from',
+    '--accent-to',
+    '--accent-text',
+    '--accent2-ui',
+  ]) {
+    r.style.removeProperty(name);
+  }
 
   if (state.visualizer && typeof state.visualizer.setColors === 'function') {
     state.visualizer.setColors(null, null, null);
