@@ -314,6 +314,16 @@ test('Editor zeigt alle Fehler am Feld, gelöschter aktiver Sender verschwindet 
   await win.locator('#btn-view-toggle').click();
 });
 
+test('Große Senderlogos werden auf 128 px verkleinert', async () => {
+  await win.waitForTimeout(500);
+  const tooBig = await win.evaluate(() =>
+    [...document.querySelectorAll('.station-item img')]
+      .filter((i) => !i.src.startsWith('data:image/svg') && Math.max(i.naturalWidth, i.naturalHeight) > 128)
+      .map((i) => `${i.naturalWidth}×${i.naturalHeight} ${i.src.slice(0, 40)}`)
+  );
+  expect(tooBig).toEqual([]);
+});
+
 test('Sleep-Timer meldet jede Stufe, Stumm zeigt weiter den Verbindungsstatus', async () => {
   const toast = win.locator('#viz-toast');
   await win.locator('#btn-sleep').click();
