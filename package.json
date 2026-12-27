@@ -72,8 +72,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.7.0",

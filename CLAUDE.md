@@ -266,8 +266,8 @@ App logs to `userData/logs/app.log` with 1 MB rotation. Timestamped. On startup,
 
 **Runtime:**
 
-- `electron@^33.0.0` — framework
-- `electron-builder@^25.0.0` — NSIS installer builder
+- `electron@^45.8.2` — framework
+- `electron-builder@^26.18.0` — NSIS installer builder
 
 **No external npm dependencies** for app logic (intentional lightweight design).
 

@@ -20,6 +20,9 @@ jobs:
 
       - run: npm ci
 
+      # Electron no longer downloads its binary during npm ci (since v42).
+      - run: npx install-electron --no
+
       - run: npm run verify
 
       - run: npm run e2e

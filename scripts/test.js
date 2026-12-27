@@ -5,6 +5,7 @@ const path = require('path');
 const os = require('os');
 const vm = require('vm');
 const http = require('http');
+const net = require('net');
 
 const {
   formatListen,
@@ -313,50 +314,66 @@ test('Main: ICY-Request-Destroy-Fehler werden geloggt', () => {
   );
 });
 
-test('ICY Metadata Client: parst StreamTitle aus lokalem Stream', async () => {
-  const title = 'Artist - Song';
-  const metadata = `StreamTitle='${title}';`;
-  const metadataBlocks = Math.ceil(Buffer.byteLength(metadata) / 16);
-  const metadataBuffer = Buffer.alloc(metadataBlocks * 16);
-  metadataBuffer.write(metadata);
-  const chunk = Buffer.concat([Buffer.alloc(5), Buffer.from([metadataBlocks]), metadataBuffer]);
+const icyServers = {
+  'gültige Header': (chunk) =>
+    http.createServer((_, res) => {
+      res.writeHead(200, { 'icy-metaint': '5' });
+      res.end(chunk);
+    }),
+  // bigFM, Radio Bob! u. a. beenden Header-Zeilen nur mit LF; Node 24 lehnt das ohne insecureHTTPParser ab.
+  'Header nur mit LF': (chunk) =>
+    net.createServer((socket) => {
+      socket.on('error', () => {});
+      socket.once('data', () => {
+        socket.end(Buffer.concat([Buffer.from('HTTP/1.0 200 OK\nicy-metaint: 5\n\n'), chunk]));
+      });
+    }),
+};
+for (const [label, createServer] of Object.entries(icyServers))
+  test(`ICY Metadata Client: parst StreamTitle (${label})`, async () => {
+    const title = 'Artist - Song';
+    const metadata = `StreamTitle='${title}';`;
+    const metadataBlocks = Math.ceil(Buffer.byteLength(metadata) / 16);
+    const metadataBuffer = Buffer.alloc(metadataBlocks * 16);
+    metadataBuffer.write(metadata);
+    const chunk = Buffer.concat([Buffer.alloc(5), Buffer.from([metadataBlocks]), metadataBuffer]);
 
-  const server = http.createServer((_, res) => {
-    res.writeHead(200, { 'icy-metaint': '5' });
-    res.end(chunk);
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const server = createServer(chunk);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 
-  const seen = [];
-  const client = createIcyMetadataClient({
-    userAgent: 'WavelengthRadioPlayer/test',
-    log: () => {},
-    isPlaying: () => true,
-    onTrackTitle: (value) => seen.push(value),
-  });
-  let currentTitleBeforeStop = '';
-
-  try {
-    client.start(`http://127.0.0.1:${server.address().port}/stream`);
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('timed out waiting for ICY metadata')), 1000);
-      const poll = setInterval(() => {
-        if (seen.length > 0) {
-          clearTimeout(timer);
-          clearInterval(poll);
-          resolve();
-        }
-      }, 10);
+    const seen = [];
+    const client = createIcyMetadataClient({
+      userAgent: 'WavelengthRadioPlayer/test',
+      log: () => {},
+      isPlaying: () => true,
+      onTrackTitle: (value) => seen.push(value),
     });
-    currentTitleBeforeStop = client.getCurrentTrackTitle();
-  } finally {
-    client.stop();
-    await new Promise((resolve) => server.close(resolve));
-  }
+    let currentTitleBeforeStop = '';
 
-  assert.deepEqual(seen, [title]);
-  assert.equal(currentTitleBeforeStop, title);
-});
+    try {
+      client.start(`http://127.0.0.1:${server.address().port}/stream`);
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          clearInterval(poll);
+          reject(new Error('timed out waiting for ICY metadata'));
+        }, 1000);
+        const poll = setInterval(() => {
+          if (seen.length > 0) {
+            clearTimeout(timer);
+            clearInterval(poll);
+            resolve();
+          }
+        }, 10);
+      });
+      currentTitleBeforeStop = client.getCurrentTrackTitle();
+    } finally {
+      client.stop();
+      await new Promise((resolve) => server.close(resolve));
+    }
+
+    assert.deepEqual(seen, [title]);
+    assert.equal(currentTitleBeforeStop, title);
+  });
 
 test('Main: Logger macht Rotationsfehler sichtbar', () => {
   assert.ok(
