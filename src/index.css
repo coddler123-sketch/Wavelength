@@ -123,7 +123,6 @@
 .history-search:focus {
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent);
-  outline: none;
 }
 
 .stats-overall {
@@ -204,6 +203,7 @@
   flex-shrink: 0;
 }
 .settings-check-row {
+  min-height: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -221,6 +221,7 @@
   color: var(--text);
 }
 .settings-nav-row {
+  min-height: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -249,6 +250,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  min-height: 26px;
   padding: 4px 9px;
   font-size: 11px;
   background: var(--surface2);
@@ -660,8 +662,8 @@ body.sleep-active .listen-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   background: rgba(255, 255, 255, 0.032);
   border: 1px solid rgba(255, 255, 255, 0.065);
@@ -847,7 +849,7 @@ body.muted-state .live-wave span {
 }
 .filter-row select {
   flex: 1;
-  height: 22px;
+  height: 26px;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 6px;
@@ -885,8 +887,8 @@ body.muted-state .live-wave span {
 .station-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
+  gap: 6px;
+  padding: 0 6px 0 0;
   border-radius: 6px;
   cursor: pointer;
   background: transparent;
@@ -895,6 +897,24 @@ body.muted-state .live-wave span {
     background 0.15s,
     border-color 0.15s;
   contain: layout style;
+}
+.station-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0 5px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.station-select:focus-visible {
+  outline-offset: -2px;
 }
 .station-item:hover {
   background: rgba(240, 236, 228, 0.04);
@@ -1219,7 +1239,8 @@ body.muted-state .live-wave span {
   font: inherit;
   font-size: 10px;
   font-weight: 700;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 2px 10px;
   border-radius: 999px;
   cursor: pointer;
   -webkit-app-region: no-drag;
@@ -1352,7 +1373,7 @@ body.reconnecting #mini-playstop {
   -webkit-app-region: no-drag;
 }
 .vol-row .vol-mute-btn {
-  padding: 3px;
+  padding: 4px;
 }
 .vol-row input[type='range'] {
   flex: 1;
@@ -1404,6 +1425,13 @@ input[type='range'] {
   flex: 1;
   -webkit-appearance: none;
   appearance: none;
+  height: 24px;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+input[type='range']::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(
@@ -1412,12 +1440,10 @@ input[type='range'] {
     var(--accent2) var(--vol-fill, 0%),
     var(--surface2) var(--vol-fill, 0%)
   );
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-  margin: 8px 0;
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
+  margin-top: -5px;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -1486,7 +1512,7 @@ input[type='range']:active::-webkit-slider-thumb {
 #mini-view {
   display: none;
   flex-direction: column;
-  height: 72px;
+  height: 100vh;
   -webkit-app-region: drag;
 }
 .mini-bar {
@@ -1593,7 +1619,8 @@ input[type='range']:active::-webkit-slider-thumb {
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .mini-vol-strip {
-  height: 4px;
+  flex-shrink: 0;
+  height: 24px;
   padding: 0 16px;
   -webkit-app-region: no-drag;
   background: rgba(255, 255, 255, 0.04);
@@ -1601,25 +1628,11 @@ input[type='range']:active::-webkit-slider-thumb {
 .mini-vol-strip input[type='range'] {
   display: block;
   width: 100%;
-  height: 4px;
-  margin: 0;
-  padding: 0;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    var(--accent2) 0%,
-    var(--accent2) var(--vol-fill, 0%),
-    rgba(255, 255, 255, 0.09) var(--vol-fill, 0%)
-  );
 }
 .mini-vol-strip input[type='range']::-webkit-slider-thumb {
-  width: 10px;
-  height: 10px;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.mini-vol-strip:hover input[type='range']::-webkit-slider-thumb {
-  opacity: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: -3.5px;
 }
 
 /* â”€â”€ Visualizer Context Menu â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
@@ -1676,6 +1689,11 @@ input[type='range']:active::-webkit-slider-thumb {
   letter-spacing: 0.06em;
 }
 .context-menu-item {
+  width: 100%;
+  min-height: 24px;
+  border: none;
+  background: none;
+  font: inherit;
   padding: 5px 12px;
   color: var(--text);
   cursor: pointer;
@@ -1751,6 +1769,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .eq-preset-btn {
   flex: 1 1 calc(25% - 3px);
+  min-height: 24px;
   padding: 4px 0;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1835,8 +1854,8 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .modal-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 8px;
+  right: 8px;
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -1846,8 +1865,8 @@ input[type='range']:active::-webkit-slider-thumb {
   transition:
     color 0.12s,
     background 0.12s;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2035,7 +2054,6 @@ input[type='range']:active::-webkit-slider-thumb {
   font-size: 12px;
   font-family: inherit;
   padding: 6px 9px;
-  outline: none;
   transition: border-color 0.15s;
 }
 .form-field input:focus {
@@ -2055,15 +2073,15 @@ input[type='range']:active::-webkit-slider-thumb {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: rgba(255, 255, 255, 0.25);
+  color: var(--text-dim);
   cursor: pointer;
   padding: 0;
-  opacity: 0;
+  opacity: 0.7;
   transition:
     opacity 0.15s,
     color 0.15s,
@@ -2087,13 +2105,18 @@ input[type='range']:active::-webkit-slider-thumb {
 /* â”€â”€ Track Info Marquee â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .track-info-container {
   display: flex;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   align-items: center;
   gap: 8px;
   padding: 2px 10px;
   background: rgba(0, 0, 0, 0.13);
   border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 5px;
-  height: 20px;
+  height: 26px;
   overflow: hidden;
   margin: 0 0 2px 0;
   flex-shrink: 0;
@@ -2224,7 +2247,6 @@ body.view-list-active .track-info-container {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  outline: none;
   transition: all 0.15s ease;
   flex-shrink: 0;
 }
@@ -2251,7 +2273,6 @@ body.view-list-active .track-info-container {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  outline: none;
   transition: all 0.15s ease;
   flex-shrink: 0;
 }
@@ -2277,8 +2298,8 @@ body.view-list-active .track-info-container {
   user-select: none;
 }
 .recent-item {
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   border-radius: 4px;
   background: var(--bg);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -2350,10 +2371,10 @@ body.view-list-active .track-info-container {
   display: none;
 }
 .station-item .fav-star-btn {
-  opacity: 0;
-  margin-left: 6px;
+  opacity: 0.7;
 }
 .station-item:hover .fav-star-btn,
+.station-item .fav-star-btn:focus-visible,
 .station-item .fav-star-btn.is-fav {
   opacity: 1;
 }
@@ -2362,7 +2383,9 @@ body.view-list-active .track-info-container {
   border: none;
   color: var(--text-dim);
   cursor: pointer;
-  padding: 2px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2386,6 +2409,12 @@ body.view-list-active .track-info-container {
 }
 .fav-star-btn.is-fav svg {
   fill: currentColor;
+}
+.item-badges {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 .item-eq-anim {
   display: inline-flex;
