@@ -124,6 +124,7 @@ window.addEventListener('resize', () => {
 
 // ── Connection Status ────────────────────────────
 export function setLiveStatus(st) {
+  state.connectionState = st;
   const el = document.getElementById('live-status');
   if (!el) return;
   el.textContent = t(`status.${st}`);
@@ -389,18 +390,22 @@ export function setPinned(on) {
   saveBool(LS.pin, on);
 }
 
+export function updateMuteLabel() {
+  const muteBtn = document.getElementById('btn-mute');
+  if (!muteBtn) return;
+  const label = state.muted ? t('tooltip.unmute') : t('tooltip.mute');
+  muteBtn.setAttribute('aria-label', label);
+  muteBtn.title = label;
+  muteBtn.setAttribute('aria-pressed', String(state.muted));
+}
+
 export function setMuted(on) {
   state.muted = on;
   audio.muted = on;
   document.body.classList.toggle('muted-state', on);
   const vol = parseInt(document.getElementById('vol-slider').value, 10);
   document.getElementById('mute-icon').innerHTML = on ? MUTED_SVG : speakerSVG(vol);
-  const muteBtn = document.getElementById('btn-mute');
-  if (muteBtn) {
-    muteBtn.setAttribute('aria-label', on ? t('tooltip.unmute') : t('tooltip.mute'));
-    muteBtn.title = on ? t('tooltip.unmute') : t('tooltip.mute');
-    muteBtn.setAttribute('aria-pressed', String(on));
-  }
+  updateMuteLabel();
   saveBool(LS.muted, on);
   reportConnectionState(state.playing ? (on ? 'muted' : 'live') : 'stopped');
 }
@@ -582,7 +587,7 @@ function renderHistoryList(entries) {
   if (!container) return;
 
   if (!entries || entries.length === 0) {
-    container.innerHTML = `<div class="history-empty">${t('history.empty', 'Noch keine Songs gehört')}</div>`;
+    container.innerHTML = `<div class="history-empty">${t('history.empty')}</div>`;
     return;
   }
 
@@ -612,23 +617,12 @@ export const showHistoryModal = () => {
   const modal = document.getElementById('history-modal');
   if (!modal) return;
 
-  renderHistoryList(getHistory());
-
-  const listContainer = modal.querySelector('.modal-content');
-  let searchInput = modal.querySelector('[data-history-search]');
-  if (!searchInput && listContainer) {
-    searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.className = 'history-search';
-    searchInput.dataset.historySearch = '';
-    searchInput.placeholder = t('filter.search', 'Suchen…');
-    searchInput.addEventListener('input', (e) => {
-      const query = e.target.value;
-      renderHistoryList(searchHistory(query));
-    });
-    const historyList = modal.querySelector('#history-list');
-    if (historyList) listContainer.insertBefore(searchInput, historyList);
+  const searchInput = document.getElementById('history-search');
+  if (searchInput) {
+    searchInput.value = '';
+    searchInput.oninput = () => renderHistoryList(searchHistory(searchInput.value));
   }
+  renderHistoryList(getHistory());
 
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');

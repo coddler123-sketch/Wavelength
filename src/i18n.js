@@ -19,13 +19,13 @@ const T = {
     'empty.fav.title': 'Keine Favoriten',
     'empty.fav.hint': 'Markiere Sender mit dem Stern, um sie hier zu sehen.',
     'empty.search.title': 'Keine Treffer',
-    'empty.search.hint.query': 'Nichts gefunden für „{0}".',
+    'empty.search.hint.query': 'Nichts gefunden für „{0}“.',
     'empty.search.hint.filter': 'Versuche andere Filter.',
     'empty.none.title': 'Keine Sender',
     'empty.none.hint': 'Füge eigene Sender über das Plus-Symbol hinzu.',
     'toast.sleep.on': 'Sleep in {0} min',
     'toast.sleep.off': 'Sleep aus',
-    'toast.stream.error': 'Stream nicht erreichbar ({0})',
+    'toast.stream.error': '„{0}“ ist gerade nicht erreichbar.',
     'toast.retry': 'Nochmal',
     'tooltip.gain.reset': 'Sender-Trim zurücksetzen',
     'tooltip.fav.add': 'Zu Favoriten hinzufügen',
@@ -49,8 +49,8 @@ const T = {
     'eq.preset.flat': 'Neutral',
     'eq.preset.bass': 'Bass',
     'eq.band.bass': 'Bass',
-    'eq.band.mid': 'Mid',
-    'eq.band.treble': 'Treble',
+    'eq.band.mid': 'Mitten',
+    'eq.band.treble': 'Höhen',
     'tooltip.mute': 'Stumm · M',
     'tooltip.unmute': 'Stumm aufheben',
     'tooltip.volume': 'Lautstärke · Mausrad · ↑↓',
@@ -139,6 +139,37 @@ const T = {
     'no.station': 'Keine Station',
     'onboarding.next': 'Weiter',
     'onboarding.start': "Los geht's",
+    'onboarding.skip': 'Überspringen',
+    'onboarding.step': 'Schritt {0} von {1}',
+    'onboarding.welcome.title': 'Willkommen bei Wavelength',
+    'onboarding.welcome.text':
+      'Wavelength läuft dezent im System-Tray. Schließe das Fenster, der Player läuft im Hintergrund weiter.',
+    'onboarding.mini.title': 'Mini-Modus',
+    'onboarding.mini.text':
+      'Klick auf dieses Symbol links neben Play: Die App wird zur kompakten Leiste, perfekt am Bildschirmrand.',
+    'onboarding.fav.title': 'Favoriten & Tastaturkürzel',
+    'onboarding.fav.text': 'Markiere Sender mit dem Stern.',
+    'onboarding.keys.play': 'spielt und stoppt,',
+    'onboarding.keys.help': 'zeigt alle Tastaturkürzel.',
+    'app.tagline': 'Multi-Sender-Radio',
+    'filter.category': 'Kategorie filtern',
+    'filter.language': 'Sprache filtern',
+    'filter.min.bitrate': 'Mindestbitrate',
+    'history.filter': 'Verlauf durchsuchen…',
+    'history.now': 'Gerade eben',
+    'history.minutes': 'vor {0} min',
+    'history.hours': 'vor {0} h',
+    'history.yesterday': 'Gestern',
+    'history.days': 'vor {0} Tagen',
+    'editor.placeholder.name': 'z.B. Mein Lieblingssender',
+    'editor.placeholder.url': 'https://stream.beispiel.de/live',
+    'editor.placeholder.genre': 'z.B. Pop, Rock, Jazz …',
+    'editor.err.url.invalid': 'Die Adresse muss mit http:// oder https:// beginnen.',
+    'confirm.delete.body': 'Möchtest du die Station „{0}“ wirklich löschen?',
+    'eq.preset.vocal': 'Stimme',
+    'eq.preset.electronic': 'Elektro',
+    'eq.preset.classical': 'Klassik',
+    'viz.label': 'Audio-Visualizer, Modus: {0}',
   },
   en: {
     'settings.title': 'Settings',
@@ -166,7 +197,7 @@ const T = {
     'empty.none.hint': 'Add custom stations using the + button.',
     'toast.sleep.on': 'Sleep in {0} min',
     'toast.sleep.off': 'Sleep timer off',
-    'toast.stream.error': 'Stream unreachable ({0})',
+    'toast.stream.error': '“{0}” is not reachable right now.',
     'toast.retry': 'Retry',
     'tooltip.gain.reset': 'Reset station trim',
     'tooltip.fav.add': 'Add to favorites',
@@ -280,6 +311,37 @@ const T = {
     'no.station': 'No station',
     'onboarding.next': 'Next',
     'onboarding.start': "Let's go",
+    'onboarding.skip': 'Skip',
+    'onboarding.step': 'Step {0} of {1}',
+    'onboarding.welcome.title': 'Welcome to Wavelength',
+    'onboarding.welcome.text':
+      'Wavelength lives quietly in the system tray. Close the window and the player keeps running in the background.',
+    'onboarding.mini.title': 'Mini mode',
+    'onboarding.mini.text':
+      'Click this icon to the left of Play: the app becomes a compact bar, perfect for the edge of your screen.',
+    'onboarding.fav.title': 'Favorites & shortcuts',
+    'onboarding.fav.text': 'Mark stations with the star.',
+    'onboarding.keys.play': 'plays and stops,',
+    'onboarding.keys.help': 'shows all keyboard shortcuts.',
+    'app.tagline': 'Multi-station radio',
+    'filter.category': 'Filter by category',
+    'filter.language': 'Filter by language',
+    'filter.min.bitrate': 'Minimum bitrate',
+    'history.filter': 'Search history…',
+    'history.now': 'Just now',
+    'history.minutes': '{0} min ago',
+    'history.hours': '{0} h ago',
+    'history.yesterday': 'Yesterday',
+    'history.days': '{0} days ago',
+    'editor.placeholder.name': 'e.g. My favorite station',
+    'editor.placeholder.url': 'https://stream.example.com/live',
+    'editor.placeholder.genre': 'e.g. Pop, Rock, Jazz …',
+    'editor.err.url.invalid': 'The address must start with http:// or https://.',
+    'confirm.delete.body': 'Do you really want to delete the station “{0}”?',
+    'eq.preset.vocal': 'Vocal',
+    'eq.preset.electronic': 'Electronic',
+    'eq.preset.classical': 'Classical',
+    'viz.label': 'Audio visualizer, mode: {0}',
   },
 };
 
@@ -295,7 +357,7 @@ export function getLang() {
 
 export function t(key, ...args) {
   const str = T[_lang]?.[key] ?? T.de[key] ?? key;
-  return args.reduce((s, a, i) => s.replace(`{${i}}`, a), str);
+  return args.reduce((s, a, i) => s.replace(`{${i}}`, () => a), str);
 }
 
 const GENRE_EN = {
@@ -323,6 +385,19 @@ export function displayGenre(genre) {
     .split(' / ')
     .map((p) => GENRE_EN[p] ?? p)
     .join(' / ');
+}
+
+const LANGUAGE_EN = {
+  Deutsch: 'German',
+  Englisch: 'English',
+  Französisch: 'French',
+  Spanisch: 'Spanish',
+  Italienisch: 'Italian',
+  Niederländisch: 'Dutch',
+};
+
+export function displayLanguage(label) {
+  return _lang === 'en' ? (LANGUAGE_EN[label] ?? label) : label;
 }
 
 export function applyI18n() {
