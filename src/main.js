@@ -357,21 +357,15 @@ function startIcyMetadataClient(streamUrl) {
 
 function updateTrayTooltip() {
   if (!tray) return;
-  const label =
-    {
-      connecting: 'Verbinden',
-      live: 'Live',
-      reconnecting: 'Erneut verbinden',
-      muted: 'Stumm',
-      stopped: 'Gestoppt',
-    }[connectionState] || (isPlaying ? 'Live' : 'Gestoppt');
-  const stationName = activeStation ? activeStation.name : 'Keine Station';
-  let tooltip = `Wavelength v${APP_VERSION}\nStation: ${stationName}\nStatus: ${label}`;
+  const s = tr();
+  const label = s.status[connectionState] || (isPlaying ? s.status.live : s.status.stopped);
+  const stationName = activeStation ? activeStation.name : s.noStation;
+  let tooltip = `Wavelength v${APP_VERSION}\n${s.station}: ${stationName}\nStatus: ${label}`;
   if (isPlaying && currentTrackTitle) {
-    tooltip += `\nTrack: ${currentTrackTitle}`;
+    tooltip += `\n${s.track}: ${currentTrackTitle}`;
   }
   if (sleepTimer) {
-    tooltip += '\n(Sleeptimer aktiv)';
+    tooltip += `\n(${s.sleepActive})`;
   }
   tray.setToolTip(tooltip);
 }
@@ -684,7 +678,7 @@ function showFirstRunHint() {
   }
   new Notification({
     title: 'Wavelength',
-    body: 'Läuft im Tray. Klick auf das Tray-Icon öffnet den Player.',
+    body: tr().trayHint,
     icon: getIconPath('icon.ico'),
     silent: true,
   }).show();
@@ -744,8 +738,8 @@ customStations.setCorruptHandler((backup) => {
   log('custom-stations-corrupt', backup);
   if (!Notification.isSupported()) return;
   const hint = new Notification({
-    title: 'Eigene Sender nicht lesbar',
-    body: 'Die Datei war beschädigt und wurde gesichert. Klick zeigt die Sicherung.',
+    title: tr().corruptTitle,
+    body: tr().corruptBody,
     icon: getIconPath('icon.ico'),
   });
   hint.on('click', () => shell.showItemInFolder(backup));
@@ -840,6 +834,7 @@ ipcMain.on('set-auto-update-enabled', (e, enable) => setAutoUpdateEnabled(Boolea
 ipcMain.on('set-lang', (e, lang) => {
   setTrayLang(lang);
   updateTrayMenu();
+  updateTrayTooltip();
 });
 
 ipcMain.handle(
@@ -1093,7 +1088,7 @@ app.whenReady().then(async () => {
       log(`update-available v${info.version}`);
       new Notification({
         title: 'Wavelength Update',
-        body: `Version ${info.version} wird heruntergeladen…`,
+        body: tr().updateLoading(info.version),
       }).show();
     });
 
@@ -1101,8 +1096,8 @@ app.whenReady().then(async () => {
       log(`update-downloaded v${info.version}`);
       updateReadyVersion = info.version;
       new Notification({
-        title: 'Wavelength Update bereit',
-        body: `v${info.version} installiert sich beim nächsten Start.`,
+        title: tr().updateReadyTitle,
+        body: tr().updateReadyBody(info.version),
       }).show();
       updateTrayMenu();
     });

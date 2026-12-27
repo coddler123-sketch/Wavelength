@@ -79,6 +79,7 @@
     const getState = options.getState;
     const onLevel = options.onLevel;
     const showToast = options.showToast;
+    const describeMode = options.describeMode || ((label) => `Audio-Visualizer, Modus: ${label}`);
 
     let running = false;
     let animationFrameId = null;
@@ -881,7 +882,7 @@
         webglCanvas.style.cssText =
           'display: block; width: 100%; height: 100%; cursor: pointer; position: relative; z-index: 1; -webkit-app-region: no-drag;';
         webglCanvas.setAttribute('role', 'img');
-        webglCanvas.setAttribute('aria-label', 'Audio-Visualizer, Modus: 3D Neon Tunnel (WebGL)');
+        webglCanvas.setAttribute('aria-label', describeMode('3D Neon Tunnel (WebGL)'));
         webglCanvas.setAttribute('title', canvas.getAttribute('title') || '');
 
         webglCanvas.addEventListener('click', () => {
@@ -1005,7 +1006,7 @@
 
       const label = VISUALIZER_LABELS[mode] || mode;
       if (webglCanvas) {
-        webglCanvas.setAttribute('aria-label', `Audio-Visualizer, Modus: ${label}`);
+        webglCanvas.setAttribute('aria-label', describeMode(label));
       }
 
       let bass = 0.0;
@@ -1203,7 +1204,7 @@
       showToast(VISUALIZER_LABELS[mode] || mode);
       resetModeState();
       const label = VISUALIZER_LABELS[mode] || mode;
-      canvas.setAttribute('aria-label', `Audio-Visualizer, Modus: ${label}`);
+      canvas.setAttribute('aria-label', describeMode(label));
       const state = getState();
       if (!state.playing || !running) drawIdle();
     }
@@ -1213,7 +1214,7 @@
       localStorage.setItem(storageKey, mode);
       resetModeState();
       const label = VISUALIZER_LABELS[mode] || mode;
-      canvas.setAttribute('aria-label', `Audio-Visualizer, Modus: ${label}`);
+      canvas.setAttribute('aria-label', describeMode(label));
       drawIdle();
     }
 
@@ -1228,7 +1229,7 @@
       showToast(VISUALIZER_LABELS[mode] || mode);
       resetModeState();
       const label = VISUALIZER_LABELS[mode] || mode;
-      canvas.setAttribute('aria-label', `Audio-Visualizer, Modus: ${label}`);
+      canvas.setAttribute('aria-label', describeMode(label));
       const state = getState();
       if (!state.playing || !running) drawIdle();
     }
@@ -1273,7 +1274,24 @@
       if (!state.playing || !running) drawIdle();
     }
 
-    return { start, stop, drawIdle, toggleMode, resetMode, getMode, setMode, resize, setColors };
+    function refreshLabel() {
+      const label = describeMode(VISUALIZER_LABELS[mode] || mode);
+      canvas.setAttribute('aria-label', label);
+      webglCanvas?.setAttribute('aria-label', label);
+    }
+
+    return {
+      start,
+      stop,
+      drawIdle,
+      toggleMode,
+      resetMode,
+      getMode,
+      setMode,
+      resize,
+      setColors,
+      refreshLabel,
+    };
   }
 
   exports.create = create;

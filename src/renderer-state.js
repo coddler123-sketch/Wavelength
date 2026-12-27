@@ -19,6 +19,7 @@ let _recentStations = loadStoredArray('wl.recentStations');
 export const state = {
   // Audio playback
   playing: false,
+  connectionState: 'stopped',
   muted: false,
   streamUrl: '',
   audioCtx: null,

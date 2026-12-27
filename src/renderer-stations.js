@@ -13,12 +13,27 @@ import {
 import { startPlay, stopPlay, crossfadeStation } from './renderer-audio.js';
 import { escapeHtml, safeHttpUrl } from './renderer-sanitize.mjs';
 import { shouldSuppressMainAutoplay, shouldRestartPlayback } from './station-selection.mjs';
-import { t, displayGenre } from './i18n.js';
+import { t, displayGenre, displayLanguage } from './i18n.js';
 
 const api = window.electronAPI;
 const { getStationCategory, getLanguageLabel, filterStations, buildRecentsList } = window.utils;
 
 const iconRendererCache = new Map(); // url -> dataUrl (renderer-side, survives re-renders)
+
+// Category names from utils.getStationCategory() → translation keys
+const CATEGORIES = {
+  'Ambient/Chillout': 'filter.cat.ambient',
+  'Pop & Charts': 'filter.cat.pop',
+  'Rock & Metal': 'filter.cat.rock',
+  'Elektronik & Dance': 'filter.cat.electronic',
+  'Hip-Hop & R&B': 'filter.cat.hiphop',
+  'Klassik & Jazz': 'filter.cat.classical',
+  'Wissen & Kultur': 'filter.cat.knowledge',
+  'Nachrichten & Talk': 'filter.cat.news',
+  'Oldies & Jahrzehnte': 'filter.cat.oldies',
+  'Schlager & Weltmusik': 'filter.cat.schlager',
+  Sonstige: 'filter.cat.other',
+};
 
 function appendOption(select, value, label) {
   const option = document.createElement('option');
@@ -262,12 +277,23 @@ export function renderStations() {
 
   const sortedCategories = Object.keys(categoryGroups).sort();
   for (const cat of sortedCategories) {
-    appendGroupHeader(cat);
+    appendGroupHeader(CATEGORIES[cat] ? t(CATEGORIES[cat]) : cat);
     categoryGroups[cat].forEach(renderStationItem);
   }
 }
 
 // ── Station Selection ────────────────────────────
+export function updateStationSubtitle() {
+  const station = state.activeStation;
+  if (!station) return;
+  const parts = [displayGenre(station.genre), station.country].filter(Boolean);
+  const miniSub = document.getElementById('mini-station-subtitle');
+  if (miniSub) miniSub.textContent = parts.join(' · ');
+  const gainDb = loadInt(stationGainKey(station.id), 0);
+  if (gainDb !== 0) parts.push(`${gainDb > 0 ? '+' : ''}${gainDb} dB`);
+  document.getElementById('active-station-subtitle').textContent = parts.join(' · ');
+}
+
 export function selectStation(station, options = {}) {
   if (!station) return;
   const { syncMain = true, startWhenStopped = true } = options;
@@ -293,8 +319,15 @@ export function selectStation(station, options = {}) {
       api
         .checkStream(station.streamUrl)
         .then((result) => {
-          if (!result.ok) {
-            showToast(t('toast.stream.error', result.error || result.statusCode), {
+          if (result.ok) return;
+          api.logRendererError({
+            type: 'stream-check',
+            message: `${station.name}: ${result.error || result.statusCode}`,
+          });
+          // Some servers reject the HEAD probe but play fine; a station the user left is irrelevant.
+          const isAudible = ['live', 'muted'].includes(state.connectionState);
+          if (state.activeStation?.id === station.id && !isAudible) {
+            showToast(t('toast.stream.error', station.name), {
               actionLabel: t('toast.retry'),
               onAction: () => selectStation(station, { startWhenStopped: true }),
             });
@@ -305,18 +338,12 @@ export function selectStation(station, options = {}) {
   }
 
   setActiveStationName(station.name);
-  const gainDb = loadInt(stationGainKey(station.id), 0);
-  const gainStr = gainDb !== 0 ? ` · ${gainDb > 0 ? '+' : ''}${gainDb} dB` : '';
-  document.getElementById('active-station-subtitle').textContent =
-    `${displayGenre(station.genre)} · ${station.country}${gainStr}`;
+  updateStationSubtitle();
   const miniStationName = document.getElementById('mini-station-name');
   miniStationName.title = station.name;
   applyMarquee(miniStationName, station.name);
   const miniLogoWrap = document.getElementById('mini-logo-wrap');
   if (miniLogoWrap) miniLogoWrap.title = station.name;
-  const miniSub = document.getElementById('mini-station-subtitle');
-  if (miniSub)
-    miniSub.textContent = [displayGenre(station.genre), station.country].filter(Boolean).join(' · ');
   updateMiniLogo(station);
   updatePlayerLogo(station);
 
@@ -336,29 +363,20 @@ export function populateFilters() {
   const langSelect = document.getElementById('lang-filter');
   if (!genreSelect || !langSelect) return;
 
-  const categories = [
-    ['Ambient/Chillout', 'filter.cat.ambient'],
-    ['Pop & Charts', 'filter.cat.pop'],
-    ['Rock & Metal', 'filter.cat.rock'],
-    ['Elektronik & Dance', 'filter.cat.electronic'],
-    ['Hip-Hop & R&B', 'filter.cat.hiphop'],
-    ['Klassik & Jazz', 'filter.cat.classical'],
-    ['Wissen & Kultur', 'filter.cat.knowledge'],
-    ['Nachrichten & Talk', 'filter.cat.news'],
-    ['Oldies & Jahrzehnte', 'filter.cat.oldies'],
-    ['Schlager & Weltmusik', 'filter.cat.schlager'],
-    ['Sonstige', 'filter.cat.other'],
-  ];
   const langs = [
     ...new Set(state.allStations.map((s) => getLanguageLabel(s.language)).filter(Boolean)),
   ].sort();
 
+  const { value: genre } = genreSelect;
+  const { value: lang } = langSelect;
   genreSelect.replaceChildren();
   langSelect.replaceChildren();
   appendOption(genreSelect, '', t('filter.all.categories'));
   appendOption(langSelect, '', t('filter.all.languages'));
-  categories.forEach(([val, key]) => appendOption(genreSelect, val, t(key)));
-  langs.forEach((l) => appendOption(langSelect, l, l));
+  Object.entries(CATEGORIES).forEach(([val, key]) => appendOption(genreSelect, val, t(key)));
+  langs.forEach((l) => appendOption(langSelect, l, displayLanguage(l)));
+  genreSelect.value = genre;
+  langSelect.value = langs.includes(lang) ? lang : '';
 }
 
 // ── Favorites ────────────────────────────────────
@@ -794,21 +812,17 @@ function showConfirmModal(title, message, onConfirm) {
 }
 
 function deleteCustomStation(station) {
-  showConfirmModal(
-    'Station löschen?',
-    `Möchtest du die Station „${station.name}“ wirklich löschen?`,
-    async () => {
-      try {
-        const newStations = await api.removeCustomStation(station.id);
-        state.allStations = newStations;
-        populateFilters();
-        renderStations();
-      } catch (err) {
-        showToast(t('editor.err.save'), { duration: 4000 });
-        console.error('[custom-station] delete failed:', err);
-      }
+  showConfirmModal(t('confirm.title'), t('confirm.delete.body', station.name), async () => {
+    try {
+      const newStations = await api.removeCustomStation(station.id);
+      state.allStations = newStations;
+      populateFilters();
+      renderStations();
+    } catch (err) {
+      showToast(t('editor.err.save'), { duration: 4000 });
+      console.error('[custom-station] delete failed:', err);
     }
-  );
+  });
 }
 
 export function initStationEditor() {
@@ -846,7 +860,7 @@ export function initStationEditor() {
       return;
     }
     if (!/^https?:\/\//i.test(streamUrl)) {
-      showErr(t('editor.err.url'));
+      showErr(t('editor.err.url.invalid'));
       document.getElementById('station-editor-url').focus();
       return;
     }

@@ -1,5 +1,5 @@
 import { loadSettings, saveSettings, applyTheme } from './settings.js';
-import { setLang, t, applyI18n, displayGenre } from './i18n.js';
+import { setLang, t, applyI18n } from './i18n.js';
 import { state } from './renderer-state.js';
 import { recordTrackHistory, clearHistory } from './history.js';
 import {
@@ -25,6 +25,8 @@ import {
   updateTimeTheme,
   setThemeLevel,
   switchView,
+  setLiveStatus,
+  updateMuteLabel,
   showAboutModal,
   hideAboutModal,
   showShortcutsModal,
@@ -53,6 +55,7 @@ import {
   initKeyboardNav,
   toggleFavorite,
   updatePlayerFavStar,
+  updateStationSubtitle,
   openStationEditor,
   initStationEditor,
 } from './renderer-stations.js';
@@ -88,6 +91,7 @@ state.visualizer = WavelengthVisualizer.create({
   getAnalyser: () => state.analyser,
   getState: () => ({ playing: state.playing, muted: state.muted, windowVisible: state.windowVisible }),
   onLevel: setThemeLevel,
+  describeMode: (label) => t('viz.label', label),
   showToast,
 });
 
@@ -171,7 +175,7 @@ const contextMenu = document.getElementById('viz-context-menu');
 if (vizCanvas && contextMenu) {
   vizCanvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    contextMenu.innerHTML = '<div class="context-menu-title">Visualizer Modus</div>';
+    contextMenu.innerHTML = `<div class="context-menu-title">${t('shortcut.visualizer')}</div>`;
     const currentMode = state.visualizer.getMode();
     WavelengthVisualizer.VISUALIZER_MODES.forEach((m) => {
       const item = document.createElement('div');
@@ -567,6 +571,9 @@ function showOnboarding() {
   function showSlide(i) {
     slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
     dots.forEach((d, idx) => d.classList.toggle('active', idx === i));
+    document
+      .getElementById('onboarding-dots')
+      ?.setAttribute('aria-label', t('onboarding.step', i + 1, slides.length));
     if (nextBtn) nextBtn.textContent = i === slides.length - 1 ? t('onboarding.start') : t('onboarding.next');
   }
   nextBtn?.addEventListener('click', () => {
@@ -583,7 +590,6 @@ function showOnboarding() {
 safeAddListener('track-info-container', 'click', showHistoryModal);
 const tic = document.getElementById('track-info-container');
 if (tic) {
-  tic.title = t('tooltip.history');
   tic.setAttribute('role', 'button');
   tic.setAttribute('tabindex', '0');
   tic.addEventListener('keydown', (e) => {
@@ -662,12 +668,27 @@ if (statsModalEl) {
   });
 }
 
+// ── Language ─────────────────────────────────────
+function applyLanguage(lang) {
+  setLang(lang);
+  api.setLang(lang);
+  applyI18n();
+  // applyI18n() resets state-dependent texts to their defaults, so re-render them.
+  switchView(document.body.classList.contains('view-list-active') ? 'list' : 'player');
+  setLiveStatus(state.connectionState);
+  updateMuteLabel();
+  updatePlayUI();
+  updateListenBadge();
+  updatePlayerFavStar();
+  state.visualizer.refreshLabel();
+  updateStationSubtitle();
+}
+
 // ── Init ─────────────────────────────────────────
 (async () => {
   const settings = loadSettings();
   applyTheme('nacht');
-  setLang(settings.lang);
-  api.setLang(settings.lang);
+  applyLanguage(settings.lang);
 
   showStationsLoading();
   state.allStations = await api.getStations();
@@ -799,19 +820,10 @@ async function saveAndClose() {
   const autoUpdateOn = document.getElementById('setting-autoupdate').checked;
 
   saveSettings({ lang, autoplayOnStart: autoplayOn, startMini, trackNotify });
-  setLang(lang);
-  api.setLang(lang);
-  applyI18n();
+  applyLanguage(lang);
   populateFilters();
+  populateRecents();
   renderStations();
-  updateListenBadge();
-  updatePlayUI();
-  if (state.activeStation) {
-    const gainDb = loadInt(stationGainKey(state.activeStation.id), 0);
-    const gainStr = gainDb !== 0 ? ` · ${gainDb > 0 ? '+' : ''}${gainDb} dB` : '';
-    document.getElementById('active-station-subtitle').textContent =
-      `${displayGenre(state.activeStation.genre)} · ${state.activeStation.country}${gainStr}`;
-  }
   api.setAutostart(autostartOn);
   api.setAutoUpdateEnabled(autoUpdateOn);
 
