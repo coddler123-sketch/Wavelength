@@ -140,6 +140,99 @@ test('Sleep-Timer-Button zeigt Badge nach Klick', async () => {
   }
 });
 
+// Fängt Regressionen wie "outline: none" auf einzelnen Buttons und verschobene Tab-Reihenfolgen.
+test('Tastatur: Tab folgt der sichtbaren Reihenfolge und jeder Halt hat einen Fokusring', async () => {
+  const walk = async (steps) => {
+    // Startpunkt an den Seitenanfang setzen, blur() allein merkt sich die letzte Stelle
+    await win.evaluate(() => {
+      document.body.tabIndex = -1;
+      document.body.focus();
+      document.body.removeAttribute('tabindex');
+    });
+    const stops = [];
+    for (let i = 0; i < steps; i++) {
+      await win.keyboard.press('Tab');
+      stops.push(
+        await win.evaluate(() => {
+          const el = document.activeElement;
+          const s = getComputedStyle(el);
+          return {
+            id: el.id || el.className,
+            ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2,
+          };
+        })
+      );
+    }
+    return stops;
+  };
+
+  const player = await walk(12);
+  expect(player.map((s) => s.id)).toEqual([
+    'player-fav-btn',
+    'btn-settings',
+    'btn-view-toggle',
+    'btn-hide',
+    'track-info-container',
+    'btn-pin',
+    'btn-toggle-mini',
+    'btn-playstop',
+    'btn-sleep',
+    'btn-eq',
+    'btn-mute',
+    'vol-slider',
+  ]);
+  expect(player.filter((s) => !s.ring)).toEqual([]);
+
+  await win.locator('#btn-view-toggle').click();
+  const list = await walk(14);
+  await win.locator('#btn-view-toggle').click();
+  expect(list.filter((s) => !s.ring)).toEqual([]);
+  expect(list.map((s) => s.id)).toContain('station-select');
+});
+
+test('Tastatur: Leertaste löst den fokussierten Button aus statt Play', async () => {
+  const play = win.locator('#btn-playstop');
+  const before = await play.getAttribute('aria-pressed');
+  await win.locator('#btn-hide').focus();
+  await win.keyboard.press('Shift+Tab');
+  await win.keyboard.press('Space');
+  await expect(win.locator('body')).toHaveClass(/view-list-active/);
+  expect(await play.getAttribute('aria-pressed')).toBe(before);
+  await win.locator('#btn-view-toggle').click();
+});
+
+test('Klickflächen sind mindestens 24 × 24 px und nicht verschachtelt', async () => {
+  const measure = () =>
+    win.evaluate(() =>
+      [...document.querySelectorAll('button, select, input:not([type=checkbox]):not([type=hidden])')]
+        .filter((el) => el.offsetParent)
+        .map((el) => ({ id: el.id || el.className, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width < 23.9 || r.height < 23.9)
+        .map(({ id, r }) => `${id} ${Math.round(r.width)}×${Math.round(r.height)}`)
+    );
+  expect(await measure()).toEqual([]);
+  await win.locator('#btn-view-toggle').click();
+  expect(await measure()).toEqual([]);
+  expect(await win.locator('button button, [role=button] button').count()).toBe(0);
+  await win.locator('#btn-view-toggle').click();
+  // Alle Dialoge und Popover einmal einblenden und messen
+  const overlays = await win.evaluate(() => {
+    const small = [];
+    for (const box of document.querySelectorAll('.modal-overlay, .eq-popover')) {
+      const wasHidden = box.classList.contains('hidden');
+      box.classList.remove('hidden');
+      for (const el of box.querySelectorAll('button, input:not([type=checkbox]):not([type=hidden])')) {
+        // offset* statt Rect: die Einblend-Animation skaliert, das Layout nicht
+        if (el.offsetParent && (el.offsetWidth < 24 || el.offsetHeight < 24))
+          small.push(el.id || el.className);
+      }
+      box.classList.toggle('hidden', wasHidden);
+    }
+    return small;
+  });
+  expect(overlays).toEqual([]);
+});
+
 test('Track-History-Modal öffnet und schließt sich', async () => {
   const modal = win.locator('#history-modal');
   await win.locator('#track-info-container').click();

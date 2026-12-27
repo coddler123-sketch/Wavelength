@@ -146,17 +146,16 @@ export function renderStations() {
     const item = document.createElement('div');
     item.className = 'station-item';
     item.dataset.id = station.id;
-    item.setAttribute('role', 'button');
-    item.setAttribute('tabindex', '0');
     const genreDisplay = displayGenre(station.genre);
-    item.setAttribute('aria-label', `${station.name}, ${genreDisplay}, ${station.country}`);
+    const isActive = !!state.activeStation && station.id === state.activeStation.id;
+    const selectLabel = escapeHtml([station.name, genreDisplay, station.country].filter(Boolean).join(', '));
     const tipParts = [station.name];
     if (genreDisplay) tipParts.push(genreDisplay);
     if (station.country) tipParts.push(station.country);
     if (station.bitrate) tipParts.push(`${station.bitrate} kbps`);
     if (station.codec) tipParts.push(station.codec);
     item.title = tipParts.join(' · ');
-    if (state.activeStation && station.id === state.activeStation.id) {
+    if (isActive) {
       item.classList.add('active');
     }
     if (state.favorites.includes(station.id)) {
@@ -172,31 +171,33 @@ export function renderStations() {
     const stationCountry = escapeHtml(station.country || '');
 
     item.innerHTML = `
-      <div class="station-icon-wrap">
+      <button type="button" class="station-select" aria-label="${selectLabel}"${isActive ? ' aria-current="true"' : ''}>
+      <span class="station-icon-wrap">
         <img class="station-icon hidden" alt="">
         <svg class="station-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a14 14 0 0 0 0 17M20.5 3.5a14 14 0 0 1 0 17"/>
         </svg>
-        <div class="station-play-overlay">
+        <span class="station-play-overlay">
           <svg width="8" height="8" viewBox="0 0 10 10" fill="currentColor">
             <polygon points="2,1 9,5 2,9"></polygon>
           </svg>
-        </div>
-      </div>
-      <div class="station-details">
+        </span>
+      </span>
+      <span class="station-details">
         <span class="station-item-name">${stationName}</span>
-        <div class="station-tags">
+        <span class="station-tags">
           <span class="station-tag">${stationGenre}</span>
           ${stationCountry ? `<span class="station-tag">${stationCountry}</span>` : ''}
           ${gainDb !== 0 ? `<span class="station-tag">${gainDb > 0 ? '+' : ''}${gainDb} dB</span>` : ''}
           ${today > 0 ? `<span class="station-tag station-tag--today">${t('listen.min', Math.ceil(today / 60000))}</span>` : ''}
-        </div>
-      </div>
+        </span>
+      </span>
+      </button>
       <div class="item-badges">
-        <span class="item-eq-anim${state.playing && state.activeStation && station.id === state.activeStation.id ? '' : ' hidden'}">
+        <span class="item-eq-anim${state.playing && isActive ? '' : ' hidden'}">
           <span></span><span></span><span></span>
         </span>
-        <button class="fav-star-btn ${state.favorites.includes(station.id) ? 'is-fav' : ''}" aria-label="${state.favorites.includes(station.id) ? t('fav.remove') : t('fav.add')}" aria-pressed="${state.favorites.includes(station.id)}" data-station-id="${stationId}" type="button"><svg width="10" height="10" viewBox="-2 -2.5 28 28" overflow="visible" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></button>
+        <button class="fav-star-btn ${state.favorites.includes(station.id) ? 'is-fav' : ''}" aria-label="${state.favorites.includes(station.id) ? t('fav.remove') : t('fav.add')}" aria-pressed="${state.favorites.includes(station.id)}" data-station-id="${stationId}" type="button"><svg width="12" height="12" viewBox="-2 -2.5 28 28" overflow="visible" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></button>
       </div>
     `;
 
@@ -208,13 +209,13 @@ export function renderStations() {
         editBtn.title = t('tooltip.edit');
         editBtn.setAttribute('aria-label', t('tooltip.station.edit'));
         editBtn.type = 'button';
-        editBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+        editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
         const delBtn = document.createElement('button');
         delBtn.className = 'station-delete-btn';
         delBtn.title = t('tooltip.delete');
         delBtn.setAttribute('aria-label', t('tooltip.station.delete'));
         delBtn.type = 'button';
-        delBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+        delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
         badges.insertBefore(delBtn, badges.firstChild);
         badges.insertBefore(editBtn, badges.firstChild);
       }

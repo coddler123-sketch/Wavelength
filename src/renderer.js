@@ -178,7 +178,8 @@ if (vizCanvas && contextMenu) {
     contextMenu.innerHTML = `<div class="context-menu-title">${t('shortcut.visualizer')}</div>`;
     const currentMode = state.visualizer.getMode();
     WavelengthVisualizer.VISUALIZER_MODES.forEach((m) => {
-      const item = document.createElement('div');
+      const item = document.createElement('button');
+      item.type = 'button';
       item.className = 'context-menu-item' + (m === currentMode ? ' active' : '');
       item.textContent = WavelengthVisualizer.VISUALIZER_LABELS[m] || m;
       item.addEventListener('click', () => {
@@ -200,6 +201,7 @@ if (vizCanvas && contextMenu) {
     contextMenu.style.left = x + 'px';
     contextMenu.style.top = y + 'px';
     contextMenu.classList.remove('hidden');
+    contextMenu.querySelector('.active')?.focus();
   });
   document.addEventListener('click', (e) => {
     if (!contextMenu.contains(e.target)) contextMenu.classList.add('hidden');
@@ -411,7 +413,9 @@ document.addEventListener('keydown', (e) => {
       }
     }
   }
-  if (e.target.tagName === 'INPUT') return;
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  // Space activates a button reached by keyboard; after a mouse click it still means play/stop.
+  if (e.code === 'Space' && e.target.matches('button:focus-visible')) return;
   if (e.key === '?' || e.code === 'F1') {
     e.preventDefault();
     if (shortcutsModal && !shortcutsModal.classList.contains('hidden')) hideShortcutsModal();
@@ -588,17 +592,6 @@ function showOnboarding() {
 
 // ── Track History wiring (implementation in history.js) ──
 safeAddListener('track-info-container', 'click', showHistoryModal);
-const tic = document.getElementById('track-info-container');
-if (tic) {
-  tic.setAttribute('role', 'button');
-  tic.setAttribute('tabindex', '0');
-  tic.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' || e.code === 'Space') {
-      e.preventDefault();
-      showHistoryModal();
-    }
-  });
-}
 safeAddListener('history-close-btn', 'click', hideHistoryModal);
 safeAddListener('history-clear-btn', 'click', () => {
   clearHistory();
