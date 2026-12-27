@@ -518,6 +518,7 @@ test('Kontrast: Text ist auf und in jeder Akzentfarbe lesbar (4,5:1)', async () 
 test('CSS: kleinste Schrift 11 px und Akzentflächen nutzen --on-accent', () => {
   const css = src('index.css');
   const sizes = [...css.matchAll(/(?:font-size:|\d{3}) ([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(!/transition:\s*all\b/.test(css), '"transition: all" blendet auch den Fokusring verzögert ein');
   assert.ok(sizes.length > 40);
   assert.ok(Math.min(...sizes) >= 11, `Schrift zu klein: ${Math.min(...sizes)}px`);
   for (const selector of ['.ctrl-btn.lg', '.mini-btn.play-btn', '.modal-btn.primary']) {
