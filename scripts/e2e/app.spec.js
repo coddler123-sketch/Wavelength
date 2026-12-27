@@ -573,3 +573,32 @@ test('Modals haben sichtbare Inhalte (kein Zero-Width-Container)', async () => {
   await win.locator('#settings-save-btn').click();
   await expect(win.locator('#settings-modal')).toBeHidden();
 });
+
+// Der Updater beendet die App mit app.quit(). Fängt das Fenster das Schließen ab,
+// läuft die alte Version weiter und der Installer kann sie nicht ersetzen.
+test('app.quit() beendet die App, Schließen des Fensters blendet nur aus', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wavelength-e2e-quit-'));
+  const other = await electron.launch({
+    args: [ROOT, `--user-data-dir=${dir}`],
+    env: { ...process.env, NODE_ENV: 'test' },
+  });
+  const proc = other.process();
+  try {
+    const page = await other.firstWindow();
+    await page.waitForLoadState('domcontentloaded');
+    const visibleAfterClose = await other.evaluate(({ BrowserWindow }) => {
+      const [w] = BrowserWindow.getAllWindows();
+      w.show();
+      w.close();
+      return w.isDestroyed() ? 'zerstört' : w.isVisible();
+    });
+    expect(visibleAfterClose).toBe(false);
+
+    const exited = new Promise((resolve) => proc.once('exit', () => resolve(true)));
+    await other.evaluate(({ app }) => setImmediate(() => app.quit())).catch(() => {});
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(false), 5000));
+    expect(await Promise.race([exited, timeout])).toBe(true);
+  } finally {
+    proc.kill();
+  }
+});

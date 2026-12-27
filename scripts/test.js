@@ -511,6 +511,11 @@ test('UI Labels: deutsche Status-, Play- und Medienlabels', async () => {
   });
 });
 
+// ── Update ──────────────────────────────────────────────────
+test('Update: Tray-Klick installiert ohne Assistent und startet die neue Version', () => {
+  assert.ok(main.includes('autoUpdater.quitAndInstall(true, true)'));
+});
+
 // ── Lesbarkeit ───────────────────────────────────────────────
 test('Kontrast: Text ist auf und in jeder Akzentfarbe lesbar (4,5:1)', async () => {
   const { contrast, accentSurface, accentOnDark } = await import('../src/accent-contrast.mjs');
