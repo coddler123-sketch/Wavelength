@@ -63,6 +63,35 @@ export function showStationsLoading() {
   list.innerHTML = rows;
 }
 
+// ── Station Icons ────────────────────────────────
+// Logos come in up to 3000 px but are shown at 48 px at most. They are untrusted files,
+// so they are decoded here in the sandboxed renderer, not in the main process.
+const ICON_MAX_EDGE = 128;
+
+function loadIcon(url) {
+  return api.cacheIcon(url).then(shrinkIcon);
+}
+
+async function shrinkIcon(dataUrl) {
+  if (!dataUrl || dataUrl.startsWith('data:image/svg')) return dataUrl;
+  const img = new Image();
+  img.src = dataUrl;
+  try {
+    await img.decode();
+  } catch {
+    return dataUrl; // the <img> error handlers deal with broken files
+  }
+  const scale = ICON_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight);
+  if (scale >= 1) return dataUrl;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
 // ── Search & Filter State ────────────────────────
 export function updateFilterControls() {
   const value = (id) => document.getElementById(id)?.value || '';
@@ -303,8 +332,7 @@ export function renderStations() {
         imgEl.classList.remove('hidden');
         svgEl.classList.add('hidden');
       } else {
-        api
-          .cacheIcon(iconUrl)
+        loadIcon(iconUrl)
           .then((dataUrl) => {
             if (dataUrl && imgEl && svgEl) {
               iconRendererCache.set(iconUrl, dataUrl);
@@ -475,8 +503,7 @@ export function updateMiniLogo(station) {
       miniIcon.classList.remove('hidden');
       miniSvg.classList.add('hidden');
     } else {
-      api
-        .cacheIcon(url)
+      loadIcon(url)
         .then((dataUrl) => {
           if (dataUrl) {
             iconRendererCache.set(url, dataUrl);
@@ -508,8 +535,7 @@ export function updatePlayerLogo(station) {
       defaultLogo.classList.add('hidden');
       handleUrl(playerIcon.src);
     } else {
-      api
-        .cacheIcon(url)
+      loadIcon(url)
         .then((dataUrl) => {
           if (dataUrl) {
             iconRendererCache.set(url, dataUrl);
@@ -730,8 +756,7 @@ export function populateRecents() {
     img.alt = '';
     const recentUrl = safeHttpUrl(station.iconUrl);
     if (recentUrl) {
-      api
-        .cacheIcon(recentUrl)
+      loadIcon(recentUrl)
         .then((dataUrl) => {
           if (dataUrl) img.src = dataUrl;
         })

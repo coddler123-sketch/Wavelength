@@ -967,16 +967,6 @@ function isPrivateHost(urlStr) {
   return false;
 }
 
-// Logos come in up to 3000 px but are shown at 48 px at most.
-const ICON_MAX_EDGE = 128;
-function shrinkIcon(buf, ext) {
-  const image = nativeImage.createFromBuffer(buf); // empty (0×0) for formats it cannot read
-  const { width, height } = image.getSize();
-  if (Math.max(width, height) <= ICON_MAX_EDGE) return { buf, ext };
-  const edge = width >= height ? { width: ICON_MAX_EDGE } : { height: ICON_MAX_EDGE };
-  return { buf: image.resize({ ...edge, quality: 'best' }).toPNG(), ext: 'png' };
-}
-
 ipcMain.handle('cache-icon', async (e, url) => {
   if (!url || typeof url !== 'string' || !/^https?:\/\//.test(url)) return null;
   if (isPrivateHost(url)) return null;
@@ -996,9 +986,9 @@ ipcMain.handle('cache-icon', async (e, url) => {
     });
     clearTimeout(timer);
     if (!res.ok) return null;
-    const original = Buffer.from(await res.arrayBuffer());
-    if (original.length > ICON_MAX_BYTES) return null;
-    const { buf, ext } = shrinkIcon(original, extFromContentType(res.headers.get('content-type') || ''));
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > ICON_MAX_BYTES) return null;
+    const ext = extFromContentType(res.headers.get('content-type') || '');
     const dataUrl = `data:${mimeFromExt(ext)};base64,${buf.toString('base64')}`;
     iconMemCache.set(url, dataUrl);
     try {
