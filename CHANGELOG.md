@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.13.0
+
+- build: ship only German and English Chromium locales
+- fix(a11y): show focus rings instantly
+- fix(ui): act on the second design review
+- perf(ui): shrink station logos in the sandboxed renderer
+- fix(ui): honest status, safe history deletion and cleaner station data
+- feat(ui): calmer station list, inline form errors and fast tooltips
+- fix(a11y): keep text readable on every station accent
+- fix(a11y): visible focus, logical tab order and 24px targets
+- fix(i18n): translate every UI text and correct onboarding
+- build(deps): upgrade Electron to 45
+- build(deps): upgrade electron-builder to 26
+- fix(metadata): accept LF-only stream headers
+
 ## 1.12.2
 
 - fix(ci): publish releases from CI only
