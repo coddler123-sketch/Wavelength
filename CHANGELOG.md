@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2
+
+- fix(update): ask before installing and restart afterwards
+
 ## 1.13.1
 
 - fix(update): quit the app so the tray update can install
