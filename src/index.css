@@ -1396,10 +1396,16 @@ body.reconnecting #mini-playstop {
 }
 .vol-row .vol-val {
   font-size: 11px;
-  width: 32px;
+  width: 36px;
   text-align: right;
   color: var(--text-dim);
   flex-shrink: 0;
+}
+
+body.muted-state #vol-slider,
+body.muted-state #mini-vol {
+  filter: grayscale(1);
+  opacity: 0.45;
 }
 
 .ctrl-pill {

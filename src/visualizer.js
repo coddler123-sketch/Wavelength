@@ -1134,7 +1134,11 @@
       const H = canvas.height / dpr;
       canvasCtx.clearRect(0, 0, W, H);
       onLevel(0.08);
-      drawMain(idleData, W, H);
+      // Particles only build up over time, so a single idle frame would be nearly empty.
+      for (let i = mode === 'particles' ? 40 : 1; i > 0; i--) {
+        canvasCtx.clearRect(0, 0, W, H);
+        drawMain(idleData, W, H);
+      }
       drawMiniSignal(idleData);
     }
 
