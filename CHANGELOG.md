@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1
+
+- fix(update): quit the app so the tray update can install
+
 ## 1.13.0
 
 - build: ship only German and English Chromium locales
