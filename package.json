@@ -33,6 +33,10 @@
   "build": {
     "appId": "com.wavelength.player",
     "productName": "Wavelength",
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
     "win": {
       "target": [
         {
