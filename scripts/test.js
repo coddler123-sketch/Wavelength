@@ -1362,6 +1362,28 @@ test('mergeStations: API-Duplikat per Radio-Browser-Namenszusatz wird übersprun
   assert.ok(!result.find((s) => s.id === 'a5'), 'Radio-Browser-Namenszusatz darf kein Duplikat erzeugen');
 });
 
+test('mergeStations: doppelte API-Sender erscheinen einmal, Sortierzeichen am Namensanfang fallen weg', () => {
+  const api = [
+    { ...apiNew, id: 'r1', name: 'Absolut Relax', streamUrl: 'https://edge19.example/relax' },
+    { ...apiNew, id: 'r2', name: 'Absolut Relax', streamUrl: 'https://relax.example/mp3?maxvbr=3' },
+    { ...apiNew, id: 'n1', name: '- 0 N - Smooth Jazz on Radio', streamUrl: 'https://on.example/1' },
+    { ...apiNew, id: 'n2', name: '_DEEJAY REMIXE', streamUrl: 'https://dj.example/1' },
+    { ...apiNew, id: 'n3', name: '---', streamUrl: 'https://dash.example/1' },
+  ];
+  const result = mergeStations([], api);
+  assert.deepEqual(
+    result.map((s) => s.name),
+    ['Absolut Relax', '0 N - Smooth Jazz on Radio', 'DEEJAY REMIXE', '---']
+  );
+  assert.equal(result[0].id, 'r1');
+});
+
+test('mapStation: Bitrate aus Radio Browser bleibt für den Bitratenfilter erhalten', () => {
+  const dto = { stationuuid: 'b', name: 'X', url: 'https://x.example/1' };
+  assert.equal(mapStation({ ...dto, bitrate: 128 }).bitrate, 128);
+  assert.equal(mapStation(dto).bitrate, 0);
+});
+
 test('mergeStations: regionale Namensvarianten bleiben erhalten', () => {
   const curated = [
     {

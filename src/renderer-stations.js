@@ -849,7 +849,7 @@ export function closeStationEditor() {
   }
 }
 
-function showConfirmModal(title, message, onConfirm) {
+export function showConfirmModal(title, message, onConfirm) {
   const modal = document.getElementById('confirm-modal');
   const titleEl = document.getElementById('confirm-modal-title');
   const bodyEl = document.getElementById('confirm-modal-body');
@@ -898,10 +898,13 @@ function showConfirmModal(title, message, onConfirm) {
 function deleteCustomStation(station) {
   showConfirmModal(t('confirm.title'), t('confirm.delete.body', station.name), async () => {
     try {
+      const wasActive = state.activeStation?.id === station.id;
+      if (wasActive && state.playing) api.playPause();
       const newStations = await api.removeCustomStation(station.id);
       state.allStations = newStations;
       populateFilters();
       renderStations();
+      if (wasActive) selectStation(newStations[0], { startWhenStopped: false });
     } catch (err) {
       showToast(t('editor.err.save'), { duration: 4000 });
       console.error('[custom-station] delete failed:', err);

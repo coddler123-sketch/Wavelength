@@ -233,6 +233,107 @@ test('Klickflächen sind mindestens 24 × 24 px und nicht verschachtelt', async 
   expect(overlays).toEqual([]);
 });
 
+test('Esc im Verlauf schließt nur, Löschen fragt nach', async () => {
+  const count = () => win.evaluate(() => JSON.parse(localStorage.getItem('wl.songHistory') || '[]').length);
+  await win.evaluate(() =>
+    localStorage.setItem(
+      'wl.songHistory',
+      JSON.stringify([{ title: 'A - B', station: 'X', bitrate: 0, timestamp: Date.now() }])
+    )
+  );
+  const history = win.locator('#history-modal');
+  const confirm = win.locator('#confirm-modal');
+  await win.locator('#track-info-container').click();
+  await win.keyboard.press('Escape');
+  await expect(history).toBeHidden();
+  expect(await count()).toBe(1);
+
+  await win.locator('#track-info-container').click();
+  await win.locator('#history-clear-btn').click();
+  await expect(confirm).toBeVisible();
+  await win.keyboard.press('Escape');
+  await expect(confirm).toBeHidden();
+  await expect(history).toBeVisible();
+  expect(await count()).toBe(1);
+
+  await win.locator('#history-clear-btn').click();
+  await win.locator('#confirm-ok-btn').click();
+  expect(await count()).toBe(0);
+  await win.keyboard.press('Escape');
+  await expect(history).toBeHidden();
+});
+
+test('Esc schließt den Equalizer und leert die Suche', async () => {
+  await win.locator('#btn-eq').click();
+  await win.keyboard.press('Escape');
+  await expect(win.locator('#eq-popover')).toBeHidden();
+
+  await win.locator('#btn-view-toggle').click();
+  const all = await win.locator('.station-item').count();
+  await win.locator('#station-search').fill('zzzz');
+  await expect(win.locator('.station-empty-reset')).toBeVisible();
+  await win.locator('#station-search').press('Escape');
+  await expect(win.locator('#station-search')).toHaveValue('');
+  await expect(win.locator('.station-item')).toHaveCount(all);
+
+  await win.locator('#btn-filter').click();
+  await win.locator('#genre-filter').selectOption({ index: 1 });
+  await expect(win.locator('#filter-count')).toHaveText('1');
+  await win.locator('#station-search').fill('zzzz');
+  await win.locator('.station-empty-reset').click();
+  await expect(win.locator('.station-item')).toHaveCount(all);
+  await expect(win.locator('#filter-count')).toBeHidden();
+  await win.locator('#btn-filter').click();
+  await win.locator('#btn-view-toggle').click();
+});
+
+test('Editor zeigt alle Fehler am Feld, gelöschter aktiver Sender verschwindet aus dem Kopf', async () => {
+  await win.locator('#btn-view-toggle').click();
+  await win.locator('#btn-add-station').click();
+  await win.locator('#station-editor-icon').fill('abc');
+  await win.locator('#station-editor-save-btn').click();
+  for (const field of ['name', 'url', 'icon']) {
+    await expect(win.locator(`#station-editor-${field}-error`)).not.toBeEmpty();
+  }
+  await win.locator('#station-editor-name').fill('E2E Sender');
+  await expect(win.locator('#station-editor-name-error')).toBeEmpty();
+  await win.locator('#station-editor-url').fill('https://example.invalid/x');
+  await win.locator('#station-editor-icon').fill('');
+  await win.locator('#station-editor-save-btn').click();
+  await expect(win.locator('#station-editor-modal')).toBeHidden();
+
+  const item = win.locator('.station-item', { hasText: 'E2E Sender' });
+  await item.locator('.station-select').click();
+  await expect(win.locator('#active-station-name')).toContainText('E2E Sender');
+  await win.locator('#btn-view-toggle').click(); // Auswahl wechselt zur Player-Ansicht
+  await item.locator('.station-delete-btn').click();
+  await win.locator('#confirm-ok-btn').click();
+  await expect(item).toHaveCount(0);
+  await expect(win.locator('#active-station-name')).not.toContainText('E2E Sender');
+  await expect(win.locator('#btn-playstop')).toHaveAttribute('aria-pressed', 'false');
+  await win.locator('#btn-view-toggle').click();
+});
+
+test('Sleep-Timer meldet jede Stufe, Stumm zeigt weiter den Verbindungsstatus', async () => {
+  const toast = win.locator('#viz-toast');
+  await win.locator('#btn-sleep').click();
+  await expect(toast).toContainText('15');
+  await win.locator('#btn-sleep').click();
+  await expect(toast).toContainText('30');
+  for (let i = 0; i < 5 && (await win.locator('#sleep-badge.active').count()); i++) {
+    await win.locator('#btn-sleep').click();
+    await win.waitForTimeout(100);
+  }
+  await expect(win.locator('#sleep-badge')).toBeHidden();
+
+  const status = await win.locator('#live-status').textContent();
+  await win.locator('#btn-mute').click();
+  await expect(win.locator('#vol-val')).toHaveText('Stumm');
+  await expect(win.locator('#live-status')).toHaveText(status);
+  await win.locator('#btn-mute').click();
+  await expect(win.locator('#vol-val')).toHaveText(/%$/);
+});
+
 test('Track-History-Modal öffnet und schließt sich', async () => {
   const modal = win.locator('#history-modal');
   await win.locator('#track-info-container').click();

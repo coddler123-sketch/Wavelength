@@ -51,6 +51,7 @@ import {
 import {
   renderStations,
   clearSearch,
+  showConfirmModal,
   updateFilterControls,
   showStationsLoading,
   selectStation,
@@ -368,11 +369,8 @@ if (aboutModal) {
 
 // ── Modal Helpers (a11y) ─────────────────────────
 function getTopmostOpenModal() {
-  const modals = document.querySelectorAll('.modal-overlay');
-  for (const m of modals) {
-    if (!m.classList.contains('hidden')) return m;
-  }
-  return null;
+  // Same z-index everywhere, so the last open one in the document is on top.
+  return [...document.querySelectorAll('.modal-overlay:not(.hidden)')].pop() || null;
 }
 function getFocusable(root) {
   return Array.from(
@@ -386,7 +384,7 @@ function dismissTopModal() {
   if (!modal) return false;
   // Try button-driven dismissal first (preserves cleanup logic)
   const dismissBtn = modal.querySelector(
-    '[data-modal-dismiss], .modal-btn-ghost, [id$="-cancel-btn"], [id$="-ok-btn"], [id$="-skip-btn"]'
+    '[data-modal-dismiss], [id$="-cancel-btn"], [id$="-ok-btn"], [id$="-skip-btn"]'
   );
   if (dismissBtn) {
     dismissBtn.click();
@@ -401,6 +399,15 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (dismissTopModal()) {
       e.preventDefault();
+      return;
+    }
+    if (contextMenu && !contextMenu.classList.contains('hidden')) {
+      contextMenu.classList.add('hidden');
+      return;
+    }
+    if (eqPopover && !eqPopover.classList.contains('hidden')) {
+      closeEqPopover();
+      eqBtn.focus();
       return;
     }
   }
@@ -603,8 +610,10 @@ function showOnboarding() {
 safeAddListener('track-info-container', 'click', showHistoryModal);
 safeAddListener('history-close-btn', 'click', hideHistoryModal);
 safeAddListener('history-clear-btn', 'click', () => {
-  clearHistory();
-  showHistoryModal();
+  showConfirmModal(t('confirm.history.title'), t('confirm.history.body'), () => {
+    clearHistory();
+    showHistoryModal();
+  });
 });
 const historyModalEl = document.getElementById('history-modal');
 if (historyModalEl) {
@@ -614,6 +623,8 @@ if (historyModalEl) {
 }
 
 // ── Listening Stats ──────────────────────────────
+const listenLabel = (ms) => (ms > 0 && ms < 60_000 ? '< 1 min' : formatListen(ms));
+
 function renderStatsList() {
   const list = document.getElementById('stats-list');
   const overall = document.getElementById('stats-overall');
@@ -626,7 +637,7 @@ function renderStatsList() {
   const listenData = collectListenData(state.allStations);
   const stats = buildStatsList(state.allStations, listenData);
   const overallMs = loadInt(LS.listenOverallTotal, 0);
-  if (overall) overall.textContent = t('stats.overall', formatListen(overallMs));
+  if (overall) overall.textContent = t('stats.overall', listenLabel(overallMs));
   list.innerHTML = '';
   if (stats.length === 0) {
     list.innerHTML = `<div class="stats-empty">${t('stats.empty')}</div>`;
@@ -642,8 +653,8 @@ function renderStatsList() {
     time.className = 'stats-time';
     time.textContent =
       s.today > 0
-        ? `${formatListen(s.total)} · ${t('stats.today', formatListen(s.today))}`
-        : formatListen(s.total);
+        ? `${listenLabel(s.total)} · ${t('stats.today', listenLabel(s.today))}`
+        : listenLabel(s.total);
     item.appendChild(name);
     item.appendChild(time);
     list.appendChild(item);
