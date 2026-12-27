@@ -9,6 +9,7 @@ const {
   screen,
   globalShortcut,
   Notification,
+  dialog,
   shell,
   powerMonitor,
   session,
@@ -18,6 +19,7 @@ const { loadStations, DEFAULT_STATIONS } = require('./stations.js');
 const customStations = require('./custom-stations.js');
 const { buildTrayStationMenuItems, stationSwitcherSubmenu, setTrayLang, tr } = require('./tray-menu.js');
 const { createIcyMetadataClient } = require('./icy-metadata-client.js');
+const { askInstallUpdate } = require('./update-prompt.js');
 const windowState = require('./window-state.js');
 const path = require('path');
 const fs = require('fs');
@@ -1084,7 +1086,7 @@ app.whenReady().then(async () => {
   if (app.isPackaged && getAutoUpdateEnabled()) {
     autoUpdater.logger = { info: log, warn: log, error: log, debug: () => {} };
     autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.autoInstallOnAppQuit = false; // would install without asking and without a restart
 
     autoUpdater.on('update-available', (info) => {
       log(`update-available v${info.version}`);
@@ -1097,11 +1099,10 @@ app.whenReady().then(async () => {
     autoUpdater.on('update-downloaded', (info) => {
       log(`update-downloaded v${info.version}`);
       updateReadyVersion = info.version;
-      new Notification({
-        title: tr().updateReadyTitle,
-        body: tr().updateReadyBody(info.version),
-      }).show();
       updateTrayMenu();
+      askInstallUpdate({ dialog, autoUpdater, texts: tr(), version: info.version }).catch((err) =>
+        log(`update-prompt-failed: ${err.message}`)
+      );
     });
 
     autoUpdater.on('error', (err) => log(`updater-error: ${err.message}`));

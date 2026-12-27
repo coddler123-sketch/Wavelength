@@ -38,8 +38,11 @@ const TRAY_STRINGS = {
     corruptTitle: 'Eigene Sender nicht lesbar',
     corruptBody: 'Die Datei war beschädigt und wurde gesichert. Klick zeigt die Sicherung.',
     updateLoading: (v) => `Version ${v} wird heruntergeladen…`,
-    updateReadyTitle: 'Wavelength Update bereit',
-    updateReadyBody: (v) => `v${v} installiert sich beim nächsten Start.`,
+    updateReadyTitle: (v) => `Wavelength ${v} ist bereit`,
+    updateReadyBody:
+      'Zum Installieren wird Wavelength kurz beendet und danach neu gestartet. Die Wiedergabe stoppt dabei. Später geht es auch über das Tray-Menü.',
+    updateNow: 'Jetzt installieren',
+    updateLater: 'Später',
   },
   en: {
     loading: 'Loading stations…',
@@ -80,8 +83,11 @@ const TRAY_STRINGS = {
     corruptTitle: 'Custom stations unreadable',
     corruptBody: 'The file was damaged and has been backed up. Click to show the backup.',
     updateLoading: (v) => `Downloading version ${v}…`,
-    updateReadyTitle: 'Wavelength update ready',
-    updateReadyBody: (v) => `v${v} will be installed on the next start.`,
+    updateReadyTitle: (v) => `Wavelength ${v} is ready`,
+    updateReadyBody:
+      'Wavelength will close briefly to install the update and then restart. Playback stops while it does. You can also do this later from the tray menu.',
+    updateNow: 'Install now',
+    updateLater: 'Later',
   },
 };
 
