@@ -516,6 +516,31 @@ test('Update: Tray-Klick installiert ohne Assistent und startet die neue Version
   assert.ok(main.includes('autoUpdater.quitAndInstall(true, true)'));
 });
 
+test('Update: installiert erst nach Zustimmung und startet danach neu', async () => {
+  const { askInstallUpdate } = require('../src/update-prompt.js');
+  const { tr } = require('../src/tray-menu.js');
+  for (const [response, expected] of [
+    [0, [[true, true]]],
+    [1, []],
+  ]) {
+    const calls = [];
+    let options;
+    await askInstallUpdate({
+      dialog: { showMessageBox: async (o) => ((options = o), { response }) },
+      autoUpdater: { quitAndInstall: (...args) => calls.push(args) },
+      texts: tr(),
+      version: '9.9.9',
+    });
+    assert.deepEqual(calls, expected);
+    assert.ok(options.message.includes('9.9.9'));
+    assert.equal(options.cancelId, 1, 'Esc darf nicht installieren');
+  }
+});
+
+test('Update: Beenden der App installiert nichts ungefragt', () => {
+  assert.ok(main.includes('autoUpdater.autoInstallOnAppQuit = false'));
+});
+
 // ── Lesbarkeit ───────────────────────────────────────────────
 test('Kontrast: Text ist auf und in jeder Akzentfarbe lesbar (4,5:1)', async () => {
   const { contrast, accentSurface, accentOnDark } = await import('../src/accent-contrast.mjs');

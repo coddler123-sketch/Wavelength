@@ -26,6 +26,7 @@ module.exports = [
       'src/main.js',
       'src/preload.js',
       'src/tray-menu.js',
+      'src/update-prompt.js',
       'src/stations.js',
       'src/icy-metadata-client.js',
       'src/custom-stations.js',
