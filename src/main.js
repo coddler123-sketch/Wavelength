@@ -35,6 +35,7 @@ app.on('second-instance', () => {
 });
 
 let mainWindow = null;
+let isQuitting = false;
 let tray = null;
 let isPlaying = false;
 let isMini = false;
@@ -285,8 +286,9 @@ function createWindow() {
   mainWindow.on('move', scheduleSave);
   mainWindow.on('resize', scheduleSave);
   mainWindow.on('close', (e) => {
-    e.preventDefault();
     saveWindowState();
+    if (isQuitting) return;
+    e.preventDefault();
     mainWindow.hide();
   });
   mainWindow.on('hide', () => {
@@ -420,7 +422,7 @@ function updateTrayMenu() {
     { type: 'separator' },
     ...(updateReadyVersion
       ? [
-          { label: s.update(updateReadyVersion), click: () => autoUpdater.quitAndInstall() },
+          { label: s.update(updateReadyVersion), click: () => autoUpdater.quitAndInstall(true, true) },
           { type: 'separator' },
         ]
       : []),
@@ -1109,6 +1111,11 @@ app.whenReady().then(async () => {
       10_000
     );
   }
+});
+
+// Set before the windows close, so the close handler lets the updater end the app.
+app.on('before-quit', () => {
+  isQuitting = true;
 });
 
 app.on('will-quit', () => {
