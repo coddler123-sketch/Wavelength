@@ -382,6 +382,7 @@ export function t(key, ...args) {
 }
 
 const GENRE_EN = {
+  Eigene: 'Custom', // default category stored by custom-stations.js
   '60er': '60s',
   '70er': '70s',
   '80er': '80s',

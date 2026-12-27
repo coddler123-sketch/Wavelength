@@ -184,6 +184,8 @@ test('Tastatur: Tab folgt der sichtbaren Reihenfolge und jeder Halt hat einen Fo
   expect(player.filter((s) => !s.ring)).toEqual([]);
 
   await win.locator('#btn-view-toggle').click();
+  // Die Liste setzt den Fokus verzögert ins Suchfeld, vorher würde er den Durchlauf stören
+  await expect(win.locator('#station-search')).toBeFocused();
   const list = await walk(14);
   await win.locator('#btn-view-toggle').click();
   expect(list.filter((s) => !s.ring)).toEqual([]);

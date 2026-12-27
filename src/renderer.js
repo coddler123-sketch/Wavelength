@@ -609,6 +609,7 @@ function showOnboarding() {
 // ── Track History wiring (implementation in history.js) ──
 safeAddListener('track-info-container', 'click', showHistoryModal);
 safeAddListener('history-close-btn', 'click', hideHistoryModal);
+safeAddListener('history-x-btn', 'click', hideHistoryModal);
 safeAddListener('history-clear-btn', 'click', () => {
   showConfirmModal(t('confirm.history.title'), t('confirm.history.body'), () => {
     clearHistory();
@@ -674,6 +675,7 @@ safeAddListener('btn-show-stats', 'click', () => {
   showStatsModal();
 });
 safeAddListener('stats-close-btn', 'click', hideStatsModal);
+safeAddListener('stats-x-btn', 'click', hideStatsModal);
 const statsModalEl = document.getElementById('stats-modal');
 if (statsModalEl) {
   statsModalEl.addEventListener('click', (e) => {

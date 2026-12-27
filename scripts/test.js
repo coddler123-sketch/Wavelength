@@ -599,10 +599,12 @@ test('i18n: Sprache gilt ab App-Start, nicht erst nach dem Speichern', () => {
 test('i18n: Verlaufszeiten und Platzhalter folgen der Sprache', async () => {
   const code = src('i18n.js')
     .replace(/export function/g, 'function')
-    .concat('\nglobalThis.api = { setLang, t, displayLanguage };');
+    .concat('\nglobalThis.api = { setLang, t, displayLanguage, displayGenre };');
   const context = { document: { documentElement: {} } };
   vm.runInNewContext(code, context);
+  assert.equal(context.api.displayGenre('Eigene'), 'Eigene');
   context.api.setLang('en');
+  assert.equal(context.api.displayGenre('Eigene'), 'Custom');
   assert.equal(context.api.t('history.minutes', 5), '5 min ago');
   assert.equal(context.api.displayLanguage('Französisch'), 'French');
   assert.ok(context.api.t('confirm.delete.body', 'A$&B').includes('A$&B'), 'Sendername wird verfälscht');

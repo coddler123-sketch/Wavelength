@@ -16,7 +16,7 @@
 
 /* Defaults for elements previously styled inline in HTML */
 #player-station-icon {
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 #mini-station-icon {
@@ -105,6 +105,7 @@
 }
 
 .history-search {
+  margin-top: 8px;
   width: 100%;
   height: 26px;
   background: rgba(0, 0, 0, 0.2);
@@ -936,7 +937,7 @@ body.muted-state .live-wave span {
   border-radius: 4px;
   background: var(--bg);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  object-fit: cover;
+  object-fit: contain;
   flex-shrink: 0;
 }
 .station-details {
@@ -2400,7 +2401,7 @@ body.view-list-active .track-info-container {
 .recent-item img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .tooltip {
@@ -2444,7 +2445,7 @@ body.view-list-active .track-info-container {
 .station-icon-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .station-play-overlay {
   position: absolute;
