@@ -57,11 +57,15 @@
                 aria-label="Sender-Trim zurücksetzen"
               ></button>
             </div>
-            <div class="logo-tagline" id="active-station-subtitle">Multi-Sender-Radio</div>
+            <div class="logo-tagline" id="active-station-subtitle" data-i18n="app.tagline">
+              Multi-Sender-Radio
+            </div>
             <div class="status-row">
               <div class="live-badge">
                 <span class="live-wave" aria-hidden="true"><span></span><span></span><span></span></span
-                ><span id="live-status" aria-live="polite" aria-atomic="true">Gestoppt</span>
+                ><span id="live-status" data-i18n="status.stopped" aria-live="polite" aria-atomic="true"
+                  >Gestoppt</span
+                >
               </div>
               <span class="listen-badge" id="listen-badge" aria-live="polite" aria-atomic="true"
                 >Heute 0 min</span
@@ -97,6 +101,31 @@
           </div>
         </div>
       </div>
+
+      <button
+        class="settings-btn"
+        id="btn-settings"
+        data-i18n-title="settings.title"
+        data-i18n-aria="settings.title"
+        title="Einstellungen"
+        aria-label="Einstellungen"
+      >
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+          />
+        </svg>
+      </button>
 
       <button
         class="view-toggle-btn"
@@ -145,31 +174,6 @@
       </button>
 
       <button
-        class="settings-btn"
-        id="btn-settings"
-        data-i18n-title="settings.title"
-        data-i18n-aria="settings.title"
-        title="Einstellungen"
-        aria-label="Einstellungen"
-      >
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="3" />
-          <path
-            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-          />
-        </svg>
-      </button>
-
-      <button
         class="hide-btn"
         id="btn-hide"
         data-i18n-title="tooltip.hide"
@@ -195,14 +199,64 @@
       <div class="station-picker" id="station-picker">
         <div class="search-container">
           <div class="search-row">
-            <input
-              type="text"
-              id="station-search"
-              data-i18n-placeholder="filter.search"
-              data-i18n-aria="filter.search"
-              placeholder="Station filtern…"
-              aria-label="Station filtern…"
-            />
+            <div class="search-field">
+              <input
+                type="text"
+                id="station-search"
+                data-i18n-placeholder="filter.search"
+                data-i18n-aria="filter.search"
+                placeholder="Station suchen…"
+                aria-label="Station suchen…"
+              />
+              <button
+                type="button"
+                class="search-clear hidden"
+                id="btn-search-clear"
+                data-i18n-title="tooltip.search.clear"
+                data-i18n-aria="tooltip.search.clear"
+                title="Suche leeren"
+                aria-label="Suche leeren"
+              >
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 10 10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <line x1="1" y1="1" x2="9" y2="9" />
+                  <line x1="9" y1="1" x2="1" y2="9" />
+                </svg>
+              </button>
+            </div>
+            <button
+              type="button"
+              class="filter-toggle-btn"
+              id="btn-filter"
+              aria-expanded="false"
+              aria-controls="filter-row"
+              data-i18n-title="tooltip.filter"
+              data-i18n-aria="tooltip.filter"
+              title="Filter"
+              aria-label="Filter"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+              <span class="filter-count hidden" id="filter-count"></span>
+            </button>
             <button
               class="fav-toggle-btn"
               id="btn-fav-filter"
@@ -210,6 +264,7 @@
               data-i18n-aria="tooltip.fav.filter"
               title="Nur Favoriten anzeigen"
               aria-label="Nur Favoriten anzeigen"
+              aria-pressed="false"
             >
               <svg
                 width="12"
@@ -249,15 +304,15 @@
               </svg>
             </button>
           </div>
-          <div class="filter-row">
-            <select id="genre-filter" aria-label="Kategorie filtern">
-              <option value="">Alle Kategorien</option>
+          <div class="filter-row hidden" id="filter-row">
+            <select id="genre-filter" data-i18n-aria="filter.category" aria-label="Kategorie filtern">
+              <option value="" data-i18n="filter.all.categories">Alle Kategorien</option>
             </select>
-            <select id="lang-filter" aria-label="Sprache filtern">
-              <option value="">Alle Sprachen</option>
+            <select id="lang-filter" data-i18n-aria="filter.language" aria-label="Sprache filtern">
+              <option value="" data-i18n="filter.all.languages">Alle Sprachen</option>
             </select>
-            <select id="bitrate-filter" aria-label="Mindestbitrate">
-              <option value="0" data-i18n="filter.bitrate">Bitrate</option>
+            <select id="bitrate-filter" data-i18n-aria="filter.min.bitrate" aria-label="Mindestbitrate">
+              <option value="0" data-i18n="filter.bitrate">Alle Bitraten</option>
               <option value="64">≥ 64 kbps</option>
               <option value="128">≥ 128 kbps</option>
               <option value="192">≥ 192 kbps</option>
@@ -293,8 +348,13 @@
         <div class="viz-toast" id="viz-toast" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
 
-      <div class="track-info-container" id="track-info-container">
-        <div class="track-info-icon" id="track-info-icon">
+      <button
+        type="button"
+        class="track-info-container"
+        id="track-info-container"
+        data-i18n-title="tooltip.history"
+      >
+        <span class="track-info-icon" id="track-info-icon">
           <svg
             width="11"
             height="11"
@@ -309,11 +369,25 @@
             <circle cx="6" cy="18" r="3"></circle>
             <circle cx="18" cy="16" r="3"></circle>
           </svg>
-        </div>
-        <div class="track-info-text-wrap" id="track-info-text-wrap">
-          <div class="track-info-text" id="track-info-text">Wavelength</div>
-        </div>
-      </div>
+        </span>
+        <span class="track-info-text-wrap" id="track-info-text-wrap">
+          <span class="track-info-text" id="track-info-text">Wavelength</span>
+        </span>
+        <svg
+          class="track-info-history"
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
+        </svg>
+      </button>
 
       <div class="controls-group">
         <div class="action-row">
@@ -571,6 +645,20 @@
         </div>
       </div>
       <div class="mini-vol-strip">
+        <button
+          type="button"
+          class="vol-mute-btn"
+          id="mini-mute"
+          data-i18n-title="tooltip.mute"
+          data-i18n-aria="tooltip.mute"
+          title="Stumm · M"
+          aria-label="Stumm · M"
+          aria-pressed="false"
+        >
+          <svg id="mini-mute-icon" width="14" height="14" viewBox="0 0 15 15" fill="currentColor">
+            <path d="M2 5h3l4-3v11l-4-3H2V5z" />
+          </svg>
+        </button>
         <input
           type="range"
           id="mini-vol"
@@ -605,7 +693,7 @@
         <span class="eq-val" id="eq-bass-val">0 dB</span>
       </div>
       <div class="eq-row">
-        <label for="eq-mid" data-i18n="eq.band.mid">Mid</label>
+        <label for="eq-mid" data-i18n="eq.band.mid">Mitten</label>
         <input
           type="range"
           id="eq-mid"
@@ -614,12 +702,12 @@
           value="0"
           step="1"
           data-i18n-aria="eq.band.mid"
-          aria-label="Mid"
+          aria-label="Mitten"
         />
         <span class="eq-val" id="eq-mid-val">0 dB</span>
       </div>
       <div class="eq-row">
-        <label for="eq-treble" data-i18n="eq.band.treble">Treble</label>
+        <label for="eq-treble" data-i18n="eq.band.treble">Höhen</label>
         <input
           type="range"
           id="eq-treble"
@@ -628,7 +716,7 @@
           value="0"
           step="1"
           data-i18n-aria="eq.band.treble"
-          aria-label="Treble"
+          aria-label="Höhen"
         />
         <span class="eq-val" id="eq-treble-val">0 dB</span>
       </div>
@@ -637,10 +725,14 @@
         <button class="eq-preset-btn" data-eq-preset="rock">Rock</button>
         <button class="eq-preset-btn" data-eq-preset="pop">Pop</button>
         <button class="eq-preset-btn" data-eq-preset="bass" data-i18n="eq.preset.bass">Bass</button>
-        <button class="eq-preset-btn" data-eq-preset="vocal">Vocal</button>
-        <button class="eq-preset-btn" data-eq-preset="electronic">Electronic</button>
+        <button class="eq-preset-btn" data-eq-preset="vocal" data-i18n="eq.preset.vocal">Stimme</button>
+        <button class="eq-preset-btn" data-eq-preset="electronic" data-i18n="eq.preset.electronic">
+          Elektro
+        </button>
         <button class="eq-preset-btn" data-eq-preset="jazz">Jazz</button>
-        <button class="eq-preset-btn" data-eq-preset="classical">Classical</button>
+        <button class="eq-preset-btn" data-eq-preset="classical" data-i18n="eq.preset.classical">
+          Klassik
+        </button>
       </div>
       <button id="eq-reset" class="eq-reset-btn" data-i18n="eq.reset">Zurücksetzen</button>
     </div>
@@ -801,7 +893,7 @@
         >
           &times;
         </button>
-        <h2 class="modal-title" id="station-editor-title">Station hinzufügen</h2>
+        <h2 class="modal-title" id="station-editor-title" data-i18n="editor.title.add">Station hinzufügen</h2>
         <form id="station-editor-form" class="station-editor-form" novalidate>
           <input type="hidden" id="station-editor-id" />
           <div class="form-field">
@@ -811,9 +903,14 @@
             <input
               type="text"
               id="station-editor-name"
+              data-i18n-placeholder="editor.placeholder.name"
               placeholder="z.B. Mein Lieblingssender"
               autocomplete="off"
+              maxlength="80"
+              aria-required="true"
+              aria-describedby="station-editor-name-error"
             />
+            <p class="form-error" id="station-editor-name-error" role="alert"></p>
           </div>
           <div class="form-field">
             <label for="station-editor-url"
@@ -823,24 +920,43 @@
             <input
               type="text"
               id="station-editor-url"
+              data-i18n-placeholder="editor.placeholder.url"
               placeholder="https://stream.beispiel.de/live"
               autocomplete="off"
+              aria-required="true"
+              aria-describedby="station-editor-url-error"
             />
+            <p class="form-error" id="station-editor-url-error" role="alert"></p>
           </div>
           <div class="form-field">
-            <label for="station-editor-genre" data-i18n="editor.label.genre">Kategorie</label>
+            <label for="station-editor-genre"
+              ><span data-i18n="editor.label.genre">Kategorie</span>
+              <span class="field-optional" data-i18n="editor.optional">optional</span></label
+            >
             <input
               type="text"
               id="station-editor-genre"
+              data-i18n-placeholder="editor.placeholder.genre"
               placeholder="z.B. Pop, Rock, Jazz …"
               autocomplete="off"
             />
           </div>
           <div class="form-field">
-            <label for="station-editor-icon" data-i18n="editor.label.icon">Icon-URL</label>
-            <input type="text" id="station-editor-icon" placeholder="https://..." autocomplete="off" />
+            <label for="station-editor-icon"
+              ><span data-i18n="editor.label.icon">Icon-URL</span>
+              <span class="field-optional" data-i18n="editor.optional">optional</span></label
+            >
+            <input
+              type="text"
+              id="station-editor-icon"
+              data-i18n-placeholder="editor.placeholder.icon"
+              placeholder="https://beispiel.de/logo.png"
+              autocomplete="off"
+              aria-describedby="station-editor-icon-error"
+            />
+            <p class="form-error" id="station-editor-icon-error" role="alert"></p>
           </div>
-          <p id="station-editor-error" class="form-error hidden"></p>
+          <p id="station-editor-error" class="form-error" role="alert"></p>
           <div class="modal-buttons modal-buttons--full">
             <button
               type="button"
@@ -850,31 +966,16 @@
             >
               Abbrechen
             </button>
-            <button type="submit" class="modal-btn" id="station-editor-save-btn" data-i18n="editor.save">
+            <button
+              type="submit"
+              class="modal-btn primary"
+              id="station-editor-save-btn"
+              data-i18n="editor.save"
+            >
               Speichern
             </button>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- ── Confirmation Modal Overlay ─────────────────── -->
-    <div
-      id="confirm-modal"
-      class="modal-overlay hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-    >
-      <div class="modal-content">
-        <h2 class="modal-title" id="confirm-modal-title" data-i18n="confirm.title">Station löschen?</h2>
-        <p class="modal-subtitle" id="confirm-modal-body"></p>
-        <div class="modal-buttons modal-buttons--full">
-          <button class="modal-btn modal-btn-ghost" id="confirm-cancel-btn" data-i18n="confirm.cancel">
-            Abbrechen
-          </button>
-          <button class="modal-btn danger" id="confirm-ok-btn" data-i18n="confirm.ok">Löschen</button>
-        </div>
       </div>
     </div>
 
@@ -887,13 +988,34 @@
       aria-labelledby="history-modal-title"
     >
       <div class="modal-content history-modal">
+        <button
+          class="modal-close"
+          id="history-x-btn"
+          data-i18n-title="tooltip.close"
+          data-i18n-aria="tooltip.close"
+          title="Schließen"
+          aria-label="Schließen"
+        >
+          &times;
+        </button>
         <h2 class="modal-title" id="history-modal-title" data-i18n="history.title">Wiedergabeverlauf</h2>
+        <input
+          type="text"
+          id="history-search"
+          class="history-search"
+          data-i18n-placeholder="history.filter"
+          data-i18n-aria="history.filter"
+          placeholder="Verlauf durchsuchen…"
+          aria-label="Verlauf durchsuchen…"
+        />
         <div id="history-list" class="history-list" aria-live="polite"></div>
         <div class="modal-buttons modal-buttons--full">
           <button class="modal-btn modal-btn-ghost" id="history-clear-btn" data-i18n="history.clear">
             Verlauf löschen
           </button>
-          <button class="modal-btn" id="history-close-btn" data-i18n="about.close">Schließen</button>
+          <button class="modal-btn" id="history-close-btn" data-modal-dismiss data-i18n="about.close">
+            Schließen
+          </button>
         </div>
       </div>
     </div>
@@ -907,11 +1029,23 @@
       aria-labelledby="stats-modal-title"
     >
       <div class="modal-content history-modal">
+        <button
+          class="modal-close"
+          id="stats-x-btn"
+          data-i18n-title="tooltip.close"
+          data-i18n-aria="tooltip.close"
+          title="Schließen"
+          aria-label="Schließen"
+        >
+          &times;
+        </button>
         <h2 class="modal-title" id="stats-modal-title" data-i18n="stats.title">Hörstatistik</h2>
         <div class="stats-overall" id="stats-overall"></div>
         <div id="stats-list" class="history-list" aria-live="polite"></div>
         <div class="modal-buttons modal-buttons--full">
-          <button class="modal-btn" id="stats-close-btn" data-i18n="about.close">Schließen</button>
+          <button class="modal-btn" id="stats-close-btn" data-modal-dismiss data-i18n="about.close">
+            Schließen
+          </button>
         </div>
       </div>
     </div>
@@ -925,6 +1059,17 @@
       aria-labelledby="settings-modal-title"
     >
       <div class="modal-content settings-modal-content">
+        <button
+          class="modal-close"
+          id="settings-close-btn"
+          data-modal-dismiss
+          data-i18n-title="tooltip.close"
+          data-i18n-aria="tooltip.close"
+          title="Schließen"
+          aria-label="Schließen"
+        >
+          &times;
+        </button>
         <h2 class="modal-title" id="settings-modal-title" data-i18n="settings.title">Einstellungen</h2>
 
         <div class="settings-body">
@@ -986,7 +1131,9 @@
         </div>
 
         <div class="modal-buttons modal-buttons--full">
-          <button class="modal-btn" id="settings-save-btn" data-i18n="settings.save">Speichern</button>
+          <button class="modal-btn primary" id="settings-save-btn" data-i18n="settings.save">
+            Speichern
+          </button>
         </div>
       </div>
     </div>
@@ -1008,23 +1155,24 @@
                 <path d="M8 21h8M12 17v4" />
               </svg>
             </div>
-            <h2 class="modal-title" id="onboarding-title">Willkommen bei Wavelength</h2>
-            <p class="onboarding-text">
+            <h2 class="modal-title" id="onboarding-title" data-i18n="onboarding.welcome.title">
+              Willkommen bei Wavelength
+            </h2>
+            <p class="onboarding-text" data-i18n="onboarding.welcome.text">
               Wavelength läuft dezent im System-Tray. Schließe das Fenster, der Player läuft im Hintergrund
               weiter.
             </p>
           </div>
           <div class="onboarding-slide" data-slide="1">
             <div class="onboarding-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="2" y="8" width="20" height="8" rx="2" />
-                <circle cx="8" cy="12" r="1.5" />
-                <path d="M12 12h6" />
+              <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1">
+                <rect x="2" y="3" width="11" height="9" rx="2" />
+                <path d="M5 6.5h5M5 9h3" />
               </svg>
             </div>
-            <h2 class="modal-title">Mini-Modus</h2>
-            <p class="onboarding-text">
-              Klick aufs Halbmond-Icon oder drücke <kbd>M</kbd>: die App wird zur kompakten Leiste, perfekt am
+            <h2 class="modal-title" data-i18n="onboarding.mini.title">Mini-Modus</h2>
+            <p class="onboarding-text" data-i18n="onboarding.mini.text">
+              Klick auf dieses Symbol links neben Play: Die App wird zur kompakten Leiste, perfekt am
               Bildschirmrand.
             </p>
           </div>
@@ -1036,21 +1184,47 @@
                 />
               </svg>
             </div>
-            <h2 class="modal-title">Favoriten &amp; Shortcuts</h2>
+            <h2 class="modal-title" data-i18n="onboarding.fav.title">Favoriten &amp; Tastaturkürzel</h2>
             <p class="onboarding-text">
-              Markiere Sender mit dem Stern. <kbd>Leertaste</kbd> spielt/stoppt, <kbd>F1</kbd> zeigt alle
-              Tastaturkürzel.
+              <span data-i18n="onboarding.fav.text">Markiere Sender mit dem Stern.</span>
+              <kbd data-i18n="shortcut.key.space">Leertaste</kbd>
+              <span data-i18n="onboarding.keys.play">spielt und stoppt,</span> <kbd>F1</kbd>
+              <span data-i18n="onboarding.keys.help">zeigt alle Tastaturkürzel.</span>
             </p>
           </div>
         </div>
-        <div class="onboarding-dots" role="tablist" aria-label="Onboarding-Fortschritt">
+        <div class="onboarding-dots" id="onboarding-dots" role="img">
           <span class="onboarding-dot active" data-dot="0"></span>
           <span class="onboarding-dot" data-dot="1"></span>
           <span class="onboarding-dot" data-dot="2"></span>
         </div>
         <div class="modal-buttons modal-buttons--full">
-          <button class="modal-btn modal-btn-ghost" id="onboarding-skip-btn">Überspringen</button>
-          <button class="modal-btn" id="onboarding-next-btn">Weiter</button>
+          <button class="modal-btn modal-btn-ghost" id="onboarding-skip-btn" data-i18n="onboarding.skip">
+            Überspringen
+          </button>
+          <button class="modal-btn primary" id="onboarding-next-btn" data-i18n="onboarding.next">
+            Weiter
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Confirmation Modal Overlay ─────────────────── -->
+    <div
+      id="confirm-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+    >
+      <div class="modal-content">
+        <h2 class="modal-title" id="confirm-modal-title" data-i18n="confirm.title">Station löschen?</h2>
+        <p class="modal-subtitle" id="confirm-modal-body"></p>
+        <div class="modal-buttons modal-buttons--full">
+          <button class="modal-btn modal-btn-ghost" id="confirm-cancel-btn" data-i18n="confirm.cancel">
+            Abbrechen
+          </button>
+          <button class="modal-btn danger" id="confirm-ok-btn" data-i18n="confirm.ok">Löschen</button>
         </div>
       </div>
     </div>

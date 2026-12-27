@@ -351,6 +351,7 @@ function mapStation(dto) {
     genre: genre,
     country: (dto.countrycode || 'DE').toUpperCase(),
     website: dto.homepage || '',
+    bitrate: Number(dto.bitrate) || 0,
     language: localizeLanguageLabel(
       dto.language,
       dto.countrycode || 'DE',
@@ -471,21 +472,29 @@ function normalizeStreamUrl(streamUrl) {
   }
 }
 
+// Radio Browser names often start with characters that only serve to sort first ("- 0 N - …", "_DEEJAY").
+function cleanStationName(name) {
+  return String(name).replace(/^[\s\-–—_.*|]+/, '') || name;
+}
+
 function mergeStations(curated, apiStations) {
   const merged = [...curated];
-  const curatedNames = new Set(curated.map((s) => normalizeStationName(s.name)));
-  const curatedStreams = new Set(curated.map((s) => normalizeStreamUrl(s.streamUrl)));
+  const knownNames = new Set(curated.map((s) => normalizeStationName(s.name)));
+  const knownStreams = new Set(curated.map((s) => normalizeStreamUrl(s.streamUrl)));
 
   for (const s of apiStations) {
     const normName = normalizeStationName(s.name);
     const normStream = normalizeStreamUrl(s.streamUrl);
 
-    // Check if it matches any of the curated stations by name or stream URL
-    if (curatedNames.has(normName) || curatedStreams.has(normStream)) {
+    // Check if it matches a known station by name or stream URL
+    if (knownNames.has(normName) || knownStreams.has(normStream)) {
       continue;
     }
 
-    merged.push(s);
+    // Results are sorted by votes, so the first of several equal entries is the best one.
+    knownNames.add(normName);
+    knownStreams.add(normStream);
+    merged.push({ ...s, name: cleanStationName(s.name) });
   }
   return merged;
 }

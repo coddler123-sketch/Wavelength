@@ -1,4 +1,6 @@
 /* global localStorage, console */
+import { t, getLang } from './i18n.js';
+
 // ── Song History Management ──────────────────────
 const HISTORY_LS_KEY = 'wl.songHistory';
 const MAX_HISTORY_ENTRIES = 500;
@@ -60,11 +62,11 @@ export function formatHistoryTime(timestamp) {
   const hours = Math.floor(mins / 60);
   const days = Math.floor(hours / 24);
 
-  if (mins < 1) return 'Gerade eben';
-  if (mins < 60) return `vor ${mins}m`;
-  if (hours < 24) return `vor ${hours}h`;
-  if (days === 1) return 'Gestern';
-  if (days < 7) return `vor ${days}T`;
+  if (mins < 1) return t('history.now');
+  if (mins < 60) return t('history.minutes', mins);
+  if (hours < 24) return t('history.hours', hours);
+  if (days === 1) return t('history.yesterday');
+  if (days < 7) return t('history.days', days);
 
-  return date.toLocaleDateString('de-DE');
+  return date.toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'de-DE');
 }

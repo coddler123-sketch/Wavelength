@@ -124,9 +124,10 @@ window.addEventListener('resize', () => {
 
 // ── Connection Status ────────────────────────────
 export function setLiveStatus(st) {
+  state.connectionState = st;
   const el = document.getElementById('live-status');
   if (!el) return;
-  el.textContent = t(`status.${st}`);
+  el.textContent = t(st === 'muted' ? 'status.live.muted' : `status.${st}`);
 }
 
 export function reportConnectionState(st) {
@@ -288,10 +289,22 @@ function speakerSVG(vol) {
   `;
 }
 
+function updateVolLabel() {
+  document.getElementById('vol-val').textContent = state.muted
+    ? t('volume.muted')
+    : `${document.getElementById('vol-slider').value}%`;
+}
+
+function updateMuteIcons(vol) {
+  const svg = state.muted ? MUTED_SVG : speakerSVG(vol);
+  document.getElementById('mute-icon').innerHTML = svg;
+  document.getElementById('mini-mute-icon').innerHTML = svg;
+}
+
 export function updateVolSlider(val, persist = true) {
   audio.volume = val / 100;
   document.getElementById('vol-slider').value = val;
-  document.getElementById('vol-val').textContent = val + '%';
+  updateVolLabel();
   document.getElementById('mini-vol').value = val;
   const miniVolVal = document.getElementById('mini-vol-val');
   if (miniVolVal) miniVolVal.textContent = val + '%';
@@ -311,8 +324,7 @@ export function updateVolSlider(val, persist = true) {
   if (mainOffset !== null) sliderFill(mainEl, mainOffset);
   if (miniOffset !== null) sliderFill(miniEl, miniOffset);
   if (persist) localStorage.setItem(LS.vol, String(val));
-  const isMuteActive = document.body.classList.contains('muted-state');
-  document.getElementById('mute-icon').innerHTML = isMuteActive ? MUTED_SVG : speakerSVG(val);
+  updateMuteIcons(val);
 }
 
 // ── Station Gain ─────────────────────────────────
@@ -389,20 +401,29 @@ export function setPinned(on) {
   saveBool(LS.pin, on);
 }
 
+export function updateMuteLabel() {
+  updateVolLabel();
+  const label = state.muted ? t('tooltip.unmute') : t('tooltip.mute');
+  for (const id of ['btn-mute', 'mini-mute']) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    btn.setAttribute('aria-pressed', String(state.muted));
+  }
+}
+
 export function setMuted(on) {
   state.muted = on;
   audio.muted = on;
   document.body.classList.toggle('muted-state', on);
   const vol = parseInt(document.getElementById('vol-slider').value, 10);
-  document.getElementById('mute-icon').innerHTML = on ? MUTED_SVG : speakerSVG(vol);
-  const muteBtn = document.getElementById('btn-mute');
-  if (muteBtn) {
-    muteBtn.setAttribute('aria-label', on ? t('tooltip.unmute') : t('tooltip.mute'));
-    muteBtn.title = on ? t('tooltip.unmute') : t('tooltip.mute');
-    muteBtn.setAttribute('aria-pressed', String(on));
-  }
+  updateMuteIcons(vol);
+  updateMuteLabel();
   saveBool(LS.muted, on);
-  reportConnectionState(state.playing ? (on ? 'muted' : 'live') : 'stopped');
+  // Muting must not claim "live" while still connecting or reconnecting.
+  const isLive = ['live', 'muted'].includes(state.connectionState);
+  reportConnectionState(isLive ? (on ? 'muted' : 'live') : state.connectionState);
 }
 
 // ── App Version ──────────────────────────────────
@@ -433,7 +454,7 @@ function updateSleepBadge() {
 }
 
 export function setSleepEndsAt(value) {
-  const hadTimer = !!state.sleepEndsAt;
+  const previousEndsAt = state.sleepEndsAt || 0;
   state.sleepEndsAt = Number(value) || 0;
   if (state.sleepUiTimer) {
     clearInterval(state.sleepUiTimer);
@@ -444,7 +465,8 @@ export function setSleepEndsAt(value) {
   if (sleepBtn) sleepBtn.classList.toggle('active', !!state.sleepEndsAt);
   document.body.classList.toggle('sleep-active', !!state.sleepEndsAt);
   if (state.sleepEndsAt) state.sleepUiTimer = setInterval(updateSleepBadge, 30_000);
-  if (hadTimer !== !!state.sleepEndsAt) {
+  // main repeats the same end time every minute; only a new one is worth a toast
+  if (previousEndsAt !== state.sleepEndsAt) {
     if (state.sleepEndsAt) {
       const mins = Math.max(1, Math.ceil((state.sleepEndsAt - Date.now()) / 60_000));
       showToast(t('toast.sleep.on', mins));
@@ -527,16 +549,21 @@ export const hideAboutModal = () => {
 };
 
 // ── View ─────────────────────────────────────────
+export function updateViewToggleLabel() {
+  const toggleBtn = document.getElementById('btn-view-toggle');
+  if (!toggleBtn) return;
+  const isList = document.body.classList.contains('view-list-active');
+  const label = isList ? t('tooltip.view.player') : t('tooltip.view.stations');
+  toggleBtn.classList.toggle('active', isList);
+  toggleBtn.setAttribute('aria-pressed', String(isList));
+  toggleBtn.setAttribute('aria-label', label);
+  toggleBtn.title = label;
+}
+
 export function switchView(view) {
   const isList = view === 'list';
   document.body.classList.toggle('view-list-active', isList);
-  const toggleBtn = document.getElementById('btn-view-toggle');
-  if (toggleBtn) {
-    toggleBtn.classList.toggle('active', isList);
-    toggleBtn.setAttribute('aria-pressed', String(isList));
-    toggleBtn.setAttribute('aria-label', isList ? t('tooltip.view.player') : t('tooltip.view.stations'));
-    toggleBtn.setAttribute('title', isList ? t('tooltip.view.player') : t('tooltip.view.stations'));
-  }
+  updateViewToggleLabel();
   if (state.activeStation) setActiveStationName(state.activeStation.name);
   if (isList) {
     setTimeout(() => {
@@ -582,7 +609,7 @@ function renderHistoryList(entries) {
   if (!container) return;
 
   if (!entries || entries.length === 0) {
-    container.innerHTML = `<div class="history-empty">${t('history.empty', 'Noch keine Songs gehört')}</div>`;
+    container.innerHTML = `<div class="history-empty">${t('history.empty')}</div>`;
     return;
   }
 
@@ -612,23 +639,12 @@ export const showHistoryModal = () => {
   const modal = document.getElementById('history-modal');
   if (!modal) return;
 
-  renderHistoryList(getHistory());
-
-  const listContainer = modal.querySelector('.modal-content');
-  let searchInput = modal.querySelector('[data-history-search]');
-  if (!searchInput && listContainer) {
-    searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.className = 'history-search';
-    searchInput.dataset.historySearch = '';
-    searchInput.placeholder = t('filter.search', 'Suchen…');
-    searchInput.addEventListener('input', (e) => {
-      const query = e.target.value;
-      renderHistoryList(searchHistory(query));
-    });
-    const historyList = modal.querySelector('#history-list');
-    if (historyList) listContainer.insertBefore(searchInput, historyList);
+  const searchInput = document.getElementById('history-search');
+  if (searchInput) {
+    searchInput.value = '';
+    searchInput.oninput = () => renderHistoryList(searchHistory(searchInput.value));
   }
+  renderHistoryList(getHistory());
 
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');

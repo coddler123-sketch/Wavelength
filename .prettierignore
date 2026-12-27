@@ -2,5 +2,6 @@ dist
 node_modules
 assets
 tmp
+.impeccable
 graphify-out
 graphify-venv

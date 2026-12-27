@@ -13,12 +13,28 @@ import {
 import { startPlay, stopPlay, crossfadeStation } from './renderer-audio.js';
 import { escapeHtml, safeHttpUrl } from './renderer-sanitize.mjs';
 import { shouldSuppressMainAutoplay, shouldRestartPlayback } from './station-selection.mjs';
-import { t, displayGenre } from './i18n.js';
+import { t, displayGenre, displayLanguage } from './i18n.js';
+import { accentSurface, accentOnDark } from './accent-contrast.mjs';
 
 const api = window.electronAPI;
 const { getStationCategory, getLanguageLabel, filterStations, buildRecentsList } = window.utils;
 
 const iconRendererCache = new Map(); // url -> dataUrl (renderer-side, survives re-renders)
+
+// Category names from utils.getStationCategory() → translation keys
+const CATEGORIES = {
+  'Ambient/Chillout': 'filter.cat.ambient',
+  'Pop & Charts': 'filter.cat.pop',
+  'Rock & Metal': 'filter.cat.rock',
+  'Elektronik & Dance': 'filter.cat.electronic',
+  'Hip-Hop & R&B': 'filter.cat.hiphop',
+  'Klassik & Jazz': 'filter.cat.classical',
+  'Wissen & Kultur': 'filter.cat.knowledge',
+  'Nachrichten & Talk': 'filter.cat.news',
+  'Oldies & Jahrzehnte': 'filter.cat.oldies',
+  'Schlager & Weltmusik': 'filter.cat.schlager',
+  Sonstige: 'filter.cat.other',
+};
 
 function appendOption(select, value, label) {
   const option = document.createElement('option');
@@ -47,10 +63,81 @@ export function showStationsLoading() {
   list.innerHTML = rows;
 }
 
+// ── Station Icons ────────────────────────────────
+// Logos come in up to 3000 px but are shown at 48 px at most. They are untrusted files,
+// so they are decoded here in the sandboxed renderer, not in the main process.
+const ICON_MAX_EDGE = 128;
+
+function loadIcon(url) {
+  return api.cacheIcon(url).then(shrinkIcon);
+}
+
+async function shrinkIcon(dataUrl) {
+  if (!dataUrl || dataUrl.startsWith('data:image/svg')) return dataUrl;
+  const img = new Image();
+  img.src = dataUrl;
+  try {
+    await img.decode();
+  } catch {
+    return dataUrl; // the <img> error handlers deal with broken files
+  }
+  const scale = ICON_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight);
+  if (scale >= 1) return dataUrl;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
+// ── Search & Filter State ────────────────────────
+export function updateFilterControls() {
+  const value = (id) => document.getElementById(id)?.value || '';
+  document.getElementById('btn-search-clear')?.classList.toggle('hidden', !value('station-search'));
+
+  const active = [value('genre-filter'), value('lang-filter'), Number(value('bitrate-filter'))];
+  const count = active.filter(Boolean).length;
+  const badge = document.getElementById('filter-count');
+  if (badge) {
+    badge.textContent = count || '';
+    badge.classList.toggle('hidden', !count);
+  }
+  const btn = document.getElementById('btn-filter');
+  if (btn) {
+    const label = count ? t('tooltip.filter.active', count) : t('tooltip.filter');
+    btn.classList.toggle('active', count > 0);
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+  const favBtn = document.getElementById('btn-fav-filter');
+  if (favBtn) {
+    favBtn.classList.toggle('active', state.favFilterActive);
+    favBtn.setAttribute('aria-pressed', String(state.favFilterActive));
+  }
+}
+
+export function clearSearch() {
+  const input = document.getElementById('station-search');
+  input.value = '';
+  renderStations();
+  input.focus();
+}
+
+function resetFilters() {
+  document.getElementById('genre-filter').value = '';
+  document.getElementById('lang-filter').value = '';
+  document.getElementById('bitrate-filter').value = '0';
+  state.favFilterActive = false;
+  clearSearch();
+}
+
 // ── Station List Rendering ───────────────────────
 export function renderStations() {
   const list = document.getElementById('station-list');
   if (!list) return;
+  updateFilterControls();
 
   let stations = filterStations(state.allStations, {
     search: document.getElementById('station-search')?.value || '',
@@ -73,7 +160,7 @@ export function renderStations() {
     const hasFilters = !!(search || genre || lang || bitrate);
 
     let icon, title, hint;
-    if (state.favFilterActive) {
+    if (state.favFilterActive && !hasFilters) {
       icon =
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>';
       title = t('empty.fav.title');
@@ -97,6 +184,14 @@ export function renderStations() {
       <div class="station-empty-title">${title}</div>
       <div class="station-empty-hint">${hint}</div>
     `;
+    if (hasFilters || state.favFilterActive) {
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'station-empty-reset';
+      reset.textContent = t('empty.reset');
+      reset.addEventListener('click', resetFilters);
+      empty.appendChild(reset);
+    }
     list.appendChild(empty);
     return;
   }
@@ -131,17 +226,16 @@ export function renderStations() {
     const item = document.createElement('div');
     item.className = 'station-item';
     item.dataset.id = station.id;
-    item.setAttribute('role', 'button');
-    item.setAttribute('tabindex', '0');
     const genreDisplay = displayGenre(station.genre);
-    item.setAttribute('aria-label', `${station.name}, ${genreDisplay}, ${station.country}`);
+    const isActive = !!state.activeStation && station.id === state.activeStation.id;
+    const selectLabel = escapeHtml([station.name, genreDisplay, station.country].filter(Boolean).join(', '));
     const tipParts = [station.name];
     if (genreDisplay) tipParts.push(genreDisplay);
     if (station.country) tipParts.push(station.country);
     if (station.bitrate) tipParts.push(`${station.bitrate} kbps`);
     if (station.codec) tipParts.push(station.codec);
     item.title = tipParts.join(' · ');
-    if (state.activeStation && station.id === state.activeStation.id) {
+    if (isActive) {
       item.classList.add('active');
     }
     if (state.favorites.includes(station.id)) {
@@ -157,31 +251,33 @@ export function renderStations() {
     const stationCountry = escapeHtml(station.country || '');
 
     item.innerHTML = `
-      <div class="station-icon-wrap">
+      <button type="button" class="station-select" aria-label="${selectLabel}"${isActive ? ' aria-current="true"' : ''}>
+      <span class="station-icon-wrap">
         <img class="station-icon hidden" alt="">
         <svg class="station-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a14 14 0 0 0 0 17M20.5 3.5a14 14 0 0 1 0 17"/>
         </svg>
-        <div class="station-play-overlay">
+        <span class="station-play-overlay">
           <svg width="8" height="8" viewBox="0 0 10 10" fill="currentColor">
             <polygon points="2,1 9,5 2,9"></polygon>
           </svg>
-        </div>
-      </div>
-      <div class="station-details">
+        </span>
+      </span>
+      <span class="station-details">
         <span class="station-item-name">${stationName}</span>
-        <div class="station-tags">
+        <span class="station-tags">
           <span class="station-tag">${stationGenre}</span>
           ${stationCountry ? `<span class="station-tag">${stationCountry}</span>` : ''}
           ${gainDb !== 0 ? `<span class="station-tag">${gainDb > 0 ? '+' : ''}${gainDb} dB</span>` : ''}
           ${today > 0 ? `<span class="station-tag station-tag--today">${t('listen.min', Math.ceil(today / 60000))}</span>` : ''}
-        </div>
-      </div>
+        </span>
+      </span>
+      </button>
       <div class="item-badges">
-        <span class="item-eq-anim${state.playing && state.activeStation && station.id === state.activeStation.id ? '' : ' hidden'}">
+        <span class="item-eq-anim${state.playing && isActive ? '' : ' hidden'}">
           <span></span><span></span><span></span>
         </span>
-        <button class="fav-star-btn ${state.favorites.includes(station.id) ? 'is-fav' : ''}" aria-label="${state.favorites.includes(station.id) ? t('fav.remove') : t('fav.add')}" aria-pressed="${state.favorites.includes(station.id)}" data-station-id="${stationId}" type="button"><svg width="10" height="10" viewBox="-2 -2.5 28 28" overflow="visible" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></button>
+        <button class="fav-star-btn ${state.favorites.includes(station.id) ? 'is-fav' : ''}" aria-label="${state.favorites.includes(station.id) ? t('fav.remove') : t('fav.add')}" aria-pressed="${state.favorites.includes(station.id)}" data-station-id="${stationId}" type="button"><svg width="12" height="12" viewBox="-2 -2.5 28 28" overflow="visible" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></button>
       </div>
     `;
 
@@ -193,13 +289,13 @@ export function renderStations() {
         editBtn.title = t('tooltip.edit');
         editBtn.setAttribute('aria-label', t('tooltip.station.edit'));
         editBtn.type = 'button';
-        editBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+        editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
         const delBtn = document.createElement('button');
         delBtn.className = 'station-delete-btn';
         delBtn.title = t('tooltip.delete');
         delBtn.setAttribute('aria-label', t('tooltip.station.delete'));
         delBtn.type = 'button';
-        delBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+        delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
         badges.insertBefore(delBtn, badges.firstChild);
         badges.insertBefore(editBtn, badges.firstChild);
       }
@@ -236,8 +332,7 @@ export function renderStations() {
         imgEl.classList.remove('hidden');
         svgEl.classList.add('hidden');
       } else {
-        api
-          .cacheIcon(iconUrl)
+        loadIcon(iconUrl)
           .then((dataUrl) => {
             if (dataUrl && imgEl && svgEl) {
               iconRendererCache.set(iconUrl, dataUrl);
@@ -262,12 +357,23 @@ export function renderStations() {
 
   const sortedCategories = Object.keys(categoryGroups).sort();
   for (const cat of sortedCategories) {
-    appendGroupHeader(cat);
+    appendGroupHeader(CATEGORIES[cat] ? t(CATEGORIES[cat]) : cat);
     categoryGroups[cat].forEach(renderStationItem);
   }
 }
 
 // ── Station Selection ────────────────────────────
+export function updateStationSubtitle() {
+  const station = state.activeStation;
+  if (!station) return;
+  const parts = [displayGenre(station.genre), station.country].filter(Boolean);
+  const miniSub = document.getElementById('mini-station-subtitle');
+  if (miniSub) miniSub.textContent = parts.join(' · ');
+  const gainDb = loadInt(stationGainKey(station.id), 0);
+  if (gainDb !== 0) parts.push(`${gainDb > 0 ? '+' : ''}${gainDb} dB`);
+  document.getElementById('active-station-subtitle').textContent = parts.join(' · ');
+}
+
 export function selectStation(station, options = {}) {
   if (!station) return;
   const { syncMain = true, startWhenStopped = true } = options;
@@ -293,8 +399,15 @@ export function selectStation(station, options = {}) {
       api
         .checkStream(station.streamUrl)
         .then((result) => {
-          if (!result.ok) {
-            showToast(t('toast.stream.error', result.error || result.statusCode), {
+          if (result.ok) return;
+          api.logRendererError({
+            type: 'stream-check',
+            message: `${station.name}: ${result.error || result.statusCode}`,
+          });
+          // Some servers reject the HEAD probe but play fine; a station the user left is irrelevant.
+          const isAudible = ['live', 'muted'].includes(state.connectionState);
+          if (state.activeStation?.id === station.id && !isAudible) {
+            showToast(t('toast.stream.error', station.name), {
               actionLabel: t('toast.retry'),
               onAction: () => selectStation(station, { startWhenStopped: true }),
             });
@@ -305,18 +418,12 @@ export function selectStation(station, options = {}) {
   }
 
   setActiveStationName(station.name);
-  const gainDb = loadInt(stationGainKey(station.id), 0);
-  const gainStr = gainDb !== 0 ? ` · ${gainDb > 0 ? '+' : ''}${gainDb} dB` : '';
-  document.getElementById('active-station-subtitle').textContent =
-    `${displayGenre(station.genre)} · ${station.country}${gainStr}`;
+  updateStationSubtitle();
   const miniStationName = document.getElementById('mini-station-name');
   miniStationName.title = station.name;
   applyMarquee(miniStationName, station.name);
   const miniLogoWrap = document.getElementById('mini-logo-wrap');
   if (miniLogoWrap) miniLogoWrap.title = station.name;
-  const miniSub = document.getElementById('mini-station-subtitle');
-  if (miniSub)
-    miniSub.textContent = [displayGenre(station.genre), station.country].filter(Boolean).join(' · ');
   updateMiniLogo(station);
   updatePlayerLogo(station);
 
@@ -336,29 +443,20 @@ export function populateFilters() {
   const langSelect = document.getElementById('lang-filter');
   if (!genreSelect || !langSelect) return;
 
-  const categories = [
-    ['Ambient/Chillout', 'filter.cat.ambient'],
-    ['Pop & Charts', 'filter.cat.pop'],
-    ['Rock & Metal', 'filter.cat.rock'],
-    ['Elektronik & Dance', 'filter.cat.electronic'],
-    ['Hip-Hop & R&B', 'filter.cat.hiphop'],
-    ['Klassik & Jazz', 'filter.cat.classical'],
-    ['Wissen & Kultur', 'filter.cat.knowledge'],
-    ['Nachrichten & Talk', 'filter.cat.news'],
-    ['Oldies & Jahrzehnte', 'filter.cat.oldies'],
-    ['Schlager & Weltmusik', 'filter.cat.schlager'],
-    ['Sonstige', 'filter.cat.other'],
-  ];
   const langs = [
     ...new Set(state.allStations.map((s) => getLanguageLabel(s.language)).filter(Boolean)),
   ].sort();
 
+  const { value: genre } = genreSelect;
+  const { value: lang } = langSelect;
   genreSelect.replaceChildren();
   langSelect.replaceChildren();
   appendOption(genreSelect, '', t('filter.all.categories'));
   appendOption(langSelect, '', t('filter.all.languages'));
-  categories.forEach(([val, key]) => appendOption(genreSelect, val, t(key)));
-  langs.forEach((l) => appendOption(langSelect, l, l));
+  Object.entries(CATEGORIES).forEach(([val, key]) => appendOption(genreSelect, val, t(key)));
+  langs.forEach((l) => appendOption(langSelect, l, displayLanguage(l)));
+  genreSelect.value = genre;
+  langSelect.value = langs.includes(lang) ? lang : '';
 }
 
 // ── Favorites ────────────────────────────────────
@@ -405,8 +503,7 @@ export function updateMiniLogo(station) {
       miniIcon.classList.remove('hidden');
       miniSvg.classList.add('hidden');
     } else {
-      api
-        .cacheIcon(url)
+      loadIcon(url)
         .then((dataUrl) => {
           if (dataUrl) {
             iconRendererCache.set(url, dataUrl);
@@ -438,8 +535,7 @@ export function updatePlayerLogo(station) {
       defaultLogo.classList.add('hidden');
       handleUrl(playerIcon.src);
     } else {
-      api
-        .cacheIcon(url)
+      loadIcon(url)
         .then((dataUrl) => {
           if (dataUrl) {
             iconRendererCache.set(url, dataUrl);
@@ -576,6 +672,12 @@ function updateDynamicThemeFromIcon(iconUrl) {
       r.style.setProperty('--accent', color1);
       r.style.setProperty('--accent2', color2);
       r.style.setProperty('--accent3', color3);
+      const surface = accentSurface(c1);
+      r.style.setProperty('--on-accent', hex(surface.text));
+      r.style.setProperty('--accent-from', hex(surface.from));
+      r.style.setProperty('--accent-to', hex(surface.to));
+      r.style.setProperty('--accent-text', hex(accentOnDark(c1, 5)));
+      r.style.setProperty('--accent2-ui', hex(accentOnDark(c2, 3)));
 
       if (state.visualizer && typeof state.visualizer.setColors === 'function') {
         state.visualizer.setColors(c1, c2, c3);
@@ -593,9 +695,18 @@ function updateDynamicThemeFromIcon(iconUrl) {
 
 function resetDynamicTheme() {
   const r = document.documentElement;
-  r.style.removeProperty('--accent');
-  r.style.removeProperty('--accent2');
-  r.style.removeProperty('--accent3');
+  for (const name of [
+    '--accent',
+    '--accent2',
+    '--accent3',
+    '--on-accent',
+    '--accent-from',
+    '--accent-to',
+    '--accent-text',
+    '--accent2-ui',
+  ]) {
+    r.style.removeProperty(name);
+  }
 
   if (state.visualizer && typeof state.visualizer.setColors === 'function') {
     state.visualizer.setColors(null, null, null);
@@ -645,8 +756,7 @@ export function populateRecents() {
     img.alt = '';
     const recentUrl = safeHttpUrl(station.iconUrl);
     if (recentUrl) {
-      api
-        .cacheIcon(recentUrl)
+      loadIcon(recentUrl)
         .then((dataUrl) => {
           if (dataUrl) img.src = dataUrl;
         })
@@ -677,6 +787,11 @@ export function initKeyboardNav() {
   if (!searchInput) return;
 
   searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && searchInput.value) {
+      e.stopPropagation();
+      clearSearch();
+      return;
+    }
     const listContainer = document.getElementById('station-list');
     const items = Array.from(listContainer.querySelectorAll('.station-item'));
     if (items.length === 0) return;
@@ -712,6 +827,18 @@ export function initKeyboardNav() {
 // ── Custom Station Editor ────────────────────────
 let _editorPrevFocus = null;
 
+function setFieldError(field, message) {
+  const input = document.getElementById(`station-editor-${field}`);
+  document.getElementById(`station-editor-${field}-error`).textContent = message;
+  input.classList.toggle('input-error', !!message);
+  input.setAttribute('aria-invalid', String(!!message));
+}
+
+function urlError(value, requiredMessage) {
+  if (!value) return requiredMessage;
+  return safeHttpUrl(value) ? '' : t('editor.err.url.invalid');
+}
+
 export function openStationEditor(station = null) {
   _editorPrevFocus = document.activeElement;
   const modal = document.getElementById('station-editor-modal');
@@ -729,8 +856,8 @@ export function openStationEditor(station = null) {
   urlEl.value = station ? station.streamUrl : '';
   genreEl.value = station && station.genre !== 'Eigene' ? station.genre : '';
   iconEl.value = station ? station.iconUrl || '' : '';
-  errorEl.classList.add('hidden');
   errorEl.textContent = '';
+  for (const field of ['name', 'url', 'icon']) setFieldError(field, '');
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
   nameEl.focus();
@@ -747,7 +874,7 @@ export function closeStationEditor() {
   }
 }
 
-function showConfirmModal(title, message, onConfirm) {
+export function showConfirmModal(title, message, onConfirm) {
   const modal = document.getElementById('confirm-modal');
   const titleEl = document.getElementById('confirm-modal-title');
   const bodyEl = document.getElementById('confirm-modal-body');
@@ -794,21 +921,20 @@ function showConfirmModal(title, message, onConfirm) {
 }
 
 function deleteCustomStation(station) {
-  showConfirmModal(
-    'Station löschen?',
-    `Möchtest du die Station „${station.name}“ wirklich löschen?`,
-    async () => {
-      try {
-        const newStations = await api.removeCustomStation(station.id);
-        state.allStations = newStations;
-        populateFilters();
-        renderStations();
-      } catch (err) {
-        showToast(t('editor.err.save'), { duration: 4000 });
-        console.error('[custom-station] delete failed:', err);
-      }
+  showConfirmModal(t('confirm.title'), t('confirm.delete.body', station.name), async () => {
+    try {
+      const wasActive = state.activeStation?.id === station.id;
+      if (wasActive && state.playing) api.playPause();
+      const newStations = await api.removeCustomStation(station.id);
+      state.allStations = newStations;
+      populateFilters();
+      renderStations();
+      if (wasActive) selectStation(newStations[0], { startWhenStopped: false });
+    } catch (err) {
+      showToast(t('editor.err.save'), { duration: 4000 });
+      console.error('[custom-station] delete failed:', err);
     }
-  );
+  });
 }
 
 export function initStationEditor() {
@@ -823,6 +949,12 @@ export function initStationEditor() {
     if (e.target === modal) closeStationEditor();
   });
 
+  for (const field of ['name', 'url', 'icon']) {
+    document
+      .getElementById(`station-editor-${field}`)
+      .addEventListener('input', () => setFieldError(field, ''));
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('station-editor-id').value;
@@ -831,23 +963,13 @@ export function initStationEditor() {
     const genre = document.getElementById('station-editor-genre').value.trim();
     const iconUrl = document.getElementById('station-editor-icon').value.trim();
 
-    const showErr = (msg) => {
-      errorEl.textContent = msg;
-      errorEl.classList.remove('hidden');
-    };
-    if (!name) {
-      showErr(t('editor.err.name'));
-      document.getElementById('station-editor-name').focus();
-      return;
-    }
-    if (!streamUrl) {
-      showErr(t('editor.err.url'));
-      document.getElementById('station-editor-url').focus();
-      return;
-    }
-    if (!/^https?:\/\//i.test(streamUrl)) {
-      showErr(t('editor.err.url'));
-      document.getElementById('station-editor-url').focus();
+    errorEl.textContent = '';
+    setFieldError('name', name ? '' : t('editor.err.name'));
+    setFieldError('url', urlError(streamUrl, t('editor.err.url')));
+    setFieldError('icon', urlError(iconUrl, ''));
+    const firstInvalid = form.querySelector('.input-error');
+    if (firstInvalid) {
+      firstInvalid.focus();
       return;
     }
 
@@ -862,7 +984,7 @@ export function initStationEditor() {
       renderStations();
       closeStationEditor();
     } catch (err) {
-      showErr(t('editor.err.save'));
+      errorEl.textContent = t('editor.err.save');
       console.error('[custom-station] save failed:', err);
     } finally {
       saveBtn.disabled = false;

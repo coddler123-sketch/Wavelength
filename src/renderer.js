@@ -1,5 +1,6 @@
+import './tooltip.js';
 import { loadSettings, saveSettings, applyTheme } from './settings.js';
-import { setLang, t, applyI18n, displayGenre } from './i18n.js';
+import { setLang, getLang, t, applyI18n } from './i18n.js';
 import { state } from './renderer-state.js';
 import { recordTrackHistory, clearHistory } from './history.js';
 import {
@@ -25,6 +26,9 @@ import {
   updateTimeTheme,
   setThemeLevel,
   switchView,
+  updateViewToggleLabel,
+  setLiveStatus,
+  updateMuteLabel,
   showAboutModal,
   hideAboutModal,
   showShortcutsModal,
@@ -46,6 +50,9 @@ import {
 } from './renderer-audio.js';
 import {
   renderStations,
+  clearSearch,
+  showConfirmModal,
+  updateFilterControls,
   showStationsLoading,
   selectStation,
   populateFilters,
@@ -53,6 +60,7 @@ import {
   initKeyboardNav,
   toggleFavorite,
   updatePlayerFavStar,
+  updateStationSubtitle,
   openStationEditor,
   initStationEditor,
 } from './renderer-stations.js';
@@ -88,6 +96,7 @@ state.visualizer = WavelengthVisualizer.create({
   getAnalyser: () => state.analyser,
   getState: () => ({ playing: state.playing, muted: state.muted, windowVisible: state.windowVisible }),
   onLevel: setThemeLevel,
+  describeMode: (label) => t('viz.label', label),
   showToast,
 });
 
@@ -125,6 +134,7 @@ function resetLocalSettings() {
 safeAddListener('btn-playstop', 'click', () => api.playPause());
 safeAddListener('mini-playstop', 'click', () => api.playPause());
 safeAddListener('btn-mute', 'click', () => api.toggleMute());
+safeAddListener('mini-mute', 'click', () => api.toggleMute());
 safeAddListener('vol-slider', 'input', (e) => updateVolSlider(parseInt(e.target.value, 10)));
 safeAddListener('mini-vol', 'input', (e) => updateVolSlider(parseInt(e.target.value, 10)));
 safeAddListener('btn-pin', 'click', () => api.togglePin());
@@ -151,6 +161,7 @@ safeAddListener('player-fav-btn', 'click', () => {
 
 let searchDebounceTimer;
 safeAddListener('station-search', 'input', () => {
+  updateFilterControls();
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(renderStations, 80);
 });
@@ -159,9 +170,12 @@ safeAddListener('lang-filter', 'change', () => renderStations());
 safeAddListener('bitrate-filter', 'change', () => renderStations());
 safeAddListener('btn-fav-filter', 'click', () => {
   state.favFilterActive = !state.favFilterActive;
-  const btn = document.getElementById('btn-fav-filter');
-  if (btn) btn.classList.toggle('active', state.favFilterActive);
   renderStations();
+});
+safeAddListener('btn-search-clear', 'click', clearSearch);
+safeAddListener('btn-filter', 'click', (e) => {
+  const isHidden = document.getElementById('filter-row').classList.toggle('hidden');
+  e.currentTarget.setAttribute('aria-expanded', String(!isHidden));
 });
 
 // ── Visualizer Context Menu ───────────────────────
@@ -171,10 +185,11 @@ const contextMenu = document.getElementById('viz-context-menu');
 if (vizCanvas && contextMenu) {
   vizCanvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    contextMenu.innerHTML = '<div class="context-menu-title">Visualizer Modus</div>';
+    contextMenu.innerHTML = `<div class="context-menu-title">${t('shortcut.visualizer')}</div>`;
     const currentMode = state.visualizer.getMode();
     WavelengthVisualizer.VISUALIZER_MODES.forEach((m) => {
-      const item = document.createElement('div');
+      const item = document.createElement('button');
+      item.type = 'button';
       item.className = 'context-menu-item' + (m === currentMode ? ' active' : '');
       item.textContent = WavelengthVisualizer.VISUALIZER_LABELS[m] || m;
       item.addEventListener('click', () => {
@@ -196,6 +211,7 @@ if (vizCanvas && contextMenu) {
     contextMenu.style.left = x + 'px';
     contextMenu.style.top = y + 'px';
     contextMenu.classList.remove('hidden');
+    contextMenu.querySelector('.active')?.focus();
   });
   document.addEventListener('click', (e) => {
     if (!contextMenu.contains(e.target)) contextMenu.classList.add('hidden');
@@ -353,11 +369,8 @@ if (aboutModal) {
 
 // ── Modal Helpers (a11y) ─────────────────────────
 function getTopmostOpenModal() {
-  const modals = document.querySelectorAll('.modal-overlay');
-  for (const m of modals) {
-    if (!m.classList.contains('hidden')) return m;
-  }
-  return null;
+  // Same z-index everywhere, so the last open one in the document is on top.
+  return [...document.querySelectorAll('.modal-overlay:not(.hidden)')].pop() || null;
 }
 function getFocusable(root) {
   return Array.from(
@@ -371,7 +384,7 @@ function dismissTopModal() {
   if (!modal) return false;
   // Try button-driven dismissal first (preserves cleanup logic)
   const dismissBtn = modal.querySelector(
-    '[data-modal-dismiss], .modal-btn-ghost, [id$="-cancel-btn"], [id$="-ok-btn"], [id$="-skip-btn"]'
+    '[data-modal-dismiss], [id$="-cancel-btn"], [id$="-ok-btn"], [id$="-skip-btn"]'
   );
   if (dismissBtn) {
     dismissBtn.click();
@@ -386,6 +399,15 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (dismissTopModal()) {
       e.preventDefault();
+      return;
+    }
+    if (contextMenu && !contextMenu.classList.contains('hidden')) {
+      contextMenu.classList.add('hidden');
+      return;
+    }
+    if (eqPopover && !eqPopover.classList.contains('hidden')) {
+      closeEqPopover();
+      eqBtn.focus();
       return;
     }
   }
@@ -407,7 +429,9 @@ document.addEventListener('keydown', (e) => {
       }
     }
   }
-  if (e.target.tagName === 'INPUT') return;
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  // Space activates a button reached by keyboard; after a mouse click it still means play/stop.
+  if (e.code === 'Space' && e.target.matches('button:focus-visible')) return;
   if (e.key === '?' || e.code === 'F1') {
     e.preventDefault();
     if (shortcutsModal && !shortcutsModal.classList.contains('hidden')) hideShortcutsModal();
@@ -567,6 +591,9 @@ function showOnboarding() {
   function showSlide(i) {
     slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
     dots.forEach((d, idx) => d.classList.toggle('active', idx === i));
+    document
+      .getElementById('onboarding-dots')
+      ?.setAttribute('aria-label', t('onboarding.step', i + 1, slides.length));
     if (nextBtn) nextBtn.textContent = i === slides.length - 1 ? t('onboarding.start') : t('onboarding.next');
   }
   nextBtn?.addEventListener('click', () => {
@@ -581,22 +608,13 @@ function showOnboarding() {
 
 // ── Track History wiring (implementation in history.js) ──
 safeAddListener('track-info-container', 'click', showHistoryModal);
-const tic = document.getElementById('track-info-container');
-if (tic) {
-  tic.title = t('tooltip.history');
-  tic.setAttribute('role', 'button');
-  tic.setAttribute('tabindex', '0');
-  tic.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' || e.code === 'Space') {
-      e.preventDefault();
-      showHistoryModal();
-    }
-  });
-}
 safeAddListener('history-close-btn', 'click', hideHistoryModal);
+safeAddListener('history-x-btn', 'click', hideHistoryModal);
 safeAddListener('history-clear-btn', 'click', () => {
-  clearHistory();
-  showHistoryModal();
+  showConfirmModal(t('confirm.history.title'), t('confirm.history.body'), () => {
+    clearHistory();
+    showHistoryModal();
+  });
 });
 const historyModalEl = document.getElementById('history-modal');
 if (historyModalEl) {
@@ -606,6 +624,8 @@ if (historyModalEl) {
 }
 
 // ── Listening Stats ──────────────────────────────
+const listenLabel = (ms) => (ms > 0 && ms < 60_000 ? '< 1 min' : formatListen(ms));
+
 function renderStatsList() {
   const list = document.getElementById('stats-list');
   const overall = document.getElementById('stats-overall');
@@ -618,7 +638,7 @@ function renderStatsList() {
   const listenData = collectListenData(state.allStations);
   const stats = buildStatsList(state.allStations, listenData);
   const overallMs = loadInt(LS.listenOverallTotal, 0);
-  if (overall) overall.textContent = t('stats.overall', formatListen(overallMs));
+  if (overall) overall.textContent = t('stats.overall', listenLabel(overallMs));
   list.innerHTML = '';
   if (stats.length === 0) {
     list.innerHTML = `<div class="stats-empty">${t('stats.empty')}</div>`;
@@ -634,8 +654,8 @@ function renderStatsList() {
     time.className = 'stats-time';
     time.textContent =
       s.today > 0
-        ? `${formatListen(s.total)} · ${t('stats.today', formatListen(s.today))}`
-        : formatListen(s.total);
+        ? `${listenLabel(s.total)} · ${t('stats.today', listenLabel(s.today))}`
+        : listenLabel(s.total);
     item.appendChild(name);
     item.appendChild(time);
     list.appendChild(item);
@@ -651,10 +671,11 @@ function hideStatsModal() {
   document.getElementById('stats-modal')?.classList.add('hidden');
 }
 safeAddListener('btn-show-stats', 'click', () => {
-  document.getElementById('settings-modal')?.classList.add('hidden');
+  closeSettings();
   showStatsModal();
 });
 safeAddListener('stats-close-btn', 'click', hideStatsModal);
+safeAddListener('stats-x-btn', 'click', hideStatsModal);
 const statsModalEl = document.getElementById('stats-modal');
 if (statsModalEl) {
   statsModalEl.addEventListener('click', (e) => {
@@ -662,12 +683,28 @@ if (statsModalEl) {
   });
 }
 
+// ── Language ─────────────────────────────────────
+function applyLanguage(lang) {
+  setLang(lang);
+  api.setLang(lang);
+  applyI18n();
+  // applyI18n() resets state-dependent texts to their defaults, so re-render them.
+  updateViewToggleLabel();
+  setLiveStatus(state.connectionState);
+  updateMuteLabel();
+  updatePlayUI();
+  updateListenBadge();
+  updatePlayerFavStar();
+  state.visualizer.refreshLabel();
+  updateStationSubtitle();
+  updateFilterControls();
+}
+
 // ── Init ─────────────────────────────────────────
 (async () => {
   const settings = loadSettings();
   applyTheme('nacht');
-  setLang(settings.lang);
-  api.setLang(settings.lang);
+  applyLanguage(settings.lang);
 
   showStationsLoading();
   state.allStations = await api.getStations();
@@ -758,14 +795,32 @@ function initSettingsModal() {
 
   openBtn?.addEventListener('click', showSettingsModal);
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) modal.classList.add('hidden');
+    if (e.target === modal) closeSettings();
   });
+  document.getElementById('settings-close-btn')?.addEventListener('click', closeSettings);
   saveBtn?.addEventListener('click', saveAndClose);
 
   document.getElementById('lang-picker')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.lang-btn');
-    if (btn) highlightPicker('lang-picker', btn.dataset.lang, 'data-lang');
+    if (!btn) return;
+    highlightPicker('lang-picker', btn.dataset.lang, 'data-lang');
+    changeLanguage(btn.dataset.lang);
   });
+}
+
+function changeLanguage(lang) {
+  applyLanguage(lang);
+  populateFilters();
+  populateRecents();
+  renderStations();
+}
+
+// Closing without saving takes back the language preview.
+function closeSettings() {
+  document.getElementById('settings-modal')?.classList.add('hidden');
+  const { lang } = loadSettings();
+  if (lang !== getLang()) changeLanguage(lang);
+  document.getElementById('btn-settings')?.focus();
 }
 
 function showSettingsModal() {
@@ -799,23 +854,9 @@ async function saveAndClose() {
   const autoUpdateOn = document.getElementById('setting-autoupdate').checked;
 
   saveSettings({ lang, autoplayOnStart: autoplayOn, startMini, trackNotify });
-  setLang(lang);
-  api.setLang(lang);
-  applyI18n();
-  populateFilters();
-  renderStations();
-  updateListenBadge();
-  updatePlayUI();
-  if (state.activeStation) {
-    const gainDb = loadInt(stationGainKey(state.activeStation.id), 0);
-    const gainStr = gainDb !== 0 ? ` · ${gainDb > 0 ? '+' : ''}${gainDb} dB` : '';
-    document.getElementById('active-station-subtitle').textContent =
-      `${displayGenre(state.activeStation.genre)} · ${state.activeStation.country}${gainStr}`;
-  }
   api.setAutostart(autostartOn);
   api.setAutoUpdateEnabled(autoUpdateOn);
-
-  document.getElementById('settings-modal')?.classList.add('hidden');
+  closeSettings();
 }
 
 function highlightPicker(pickerId, value, attr) {

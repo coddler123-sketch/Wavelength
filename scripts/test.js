@@ -20,6 +20,8 @@ const {
   buildTrayStationMenuItems,
   stationSwitcherSubmenu,
   trayStationGroupLabel,
+  setTrayLang,
+  tr,
 } = require('../src/tray-menu.js');
 const { validateStations } = require('./validate-stations.js');
 const { extractReleaseNotes, githubReleaseArgs } = require('./release-notes.js');
@@ -382,9 +384,10 @@ test('Main: Logger macht Rotationsfehler sichtbar', () => {
 });
 
 test('Main: Tray-Texte sind deutsch lokalisiert', () => {
-  assert.ok(main.includes("connecting: 'Verbinden'"), 'Tray-Status connecting ist nicht deutsch');
-  assert.ok(main.includes("reconnecting: 'Erneut verbinden'"), 'Tray-Status reconnecting ist nicht deutsch');
-  assert.ok(main.includes("stopped: 'Gestoppt'"), 'Tray-Status stopped ist nicht deutsch');
+  setTrayLang('de');
+  assert.equal(tr().status.connecting, 'Verbinden');
+  assert.equal(tr().status.reconnecting, 'Erneut verbinden');
+  assert.equal(tr().status.stopped, 'Gestoppt');
   const trayMenu = fs.readFileSync(path.join(__dirname, '../src/tray-menu.js'), 'utf8');
   assert.ok(trayMenu.includes("'▶  Abspielen'"), 'Tray-Play-Text ist nicht deutsch');
   assert.ok(trayMenu.includes("'⏹  Stoppen'"), 'Tray-Stop-Text ist nicht deutsch');
@@ -506,6 +509,123 @@ test('UI Labels: deutsche Status-, Play- und Medienlabels', async () => {
     artist: 'Wavelength',
     album: 'Multi-Sender-Radio',
   });
+});
+
+// ── Lesbarkeit ───────────────────────────────────────────────
+test('Kontrast: Text ist auf und in jeder Akzentfarbe lesbar (4,5:1)', async () => {
+  const { contrast, accentSurface, accentOnDark } = await import('../src/accent-contrast.mjs');
+  assert.equal(Math.round(contrast([0, 0, 0], [255, 255, 255])), 21);
+  const hsl = (h, s, l) =>
+    [0, 8, 4].map((n) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    });
+  for (let h = 0; h < 360; h += 3) {
+    for (const s of [0.85, 1]) {
+      const accent = hsl(h, s, 0.52);
+      const { text, from, to } = accentSurface(accent);
+      for (const stop of [from, to]) {
+        assert.ok(contrast(text, stop) >= 4.5, `hsl(${h}): Text auf Akzent ${contrast(text, stop)}`);
+      }
+      assert.ok(contrast(accentOnDark(accent, 5), [23, 32, 41]) >= 5, `hsl(${h}): Akzent als Text`);
+    }
+  }
+});
+
+test('CSS: kleinste Schrift 11 px und Akzentflächen nutzen --on-accent', () => {
+  const css = src('index.css');
+  const sizes = [...css.matchAll(/(?:font-size:|\d{3}) ([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(!/transition:\s*all\b/.test(css), '"transition: all" blendet auch den Fokusring verzögert ein');
+  assert.ok(sizes.length > 40);
+  assert.ok(Math.min(...sizes) >= 11, `Schrift zu klein: ${Math.min(...sizes)}px`);
+  for (const selector of ['.ctrl-btn.lg', '.mini-btn.play-btn', '.modal-btn.primary']) {
+    const rule = css.slice(css.indexOf(`\n${selector} {`)).split('}')[0];
+    assert.ok(rule.includes('color: var(--on-accent)'), `${selector} ohne --on-accent`);
+  }
+});
+
+// ── Übersetzung ──────────────────────────────────────────────
+function i18nKeys(lang) {
+  const block = src('i18n.js')
+    .split(/^ {2}(?:de|en): \{$/m)
+    [lang === 'de' ? 1 : 2].split(/^ {2}\},?$/m)[0];
+  return [...block.matchAll(/^ {4}'([^']+)':/gm)].map((m) => m[1]);
+}
+
+test('i18n: Deutsch und Englisch haben dieselben Schlüssel', () => {
+  const de = i18nKeys('de');
+  assert.ok(de.length > 100, 'Schlüssel wurden nicht gelesen');
+  assert.deepEqual(i18nKeys('en').sort(), de.sort());
+  setTrayLang('en');
+  const enTray = tr();
+  setTrayLang('de');
+  assert.deepEqual(Object.keys(enTray).sort(), Object.keys(tr()).sort());
+});
+
+test('i18n: jeder sichtbare HTML-Text ist übersetzbar', () => {
+  const keys = new Set(i18nKeys('de'));
+  for (const [, key] of html.matchAll(/data-i18n(?:-[a-z]+)?="([^"]+)"/g)) {
+    assert.ok(keys.has(key), `Unbekannter Schlüssel im HTML: ${key}`);
+  }
+  // Eigennamen und Tasten sind in beiden Sprachen gleich, listen-badge füllt der Renderer.
+  const neutral =
+    /^(Wavelength|Deutsch|English|System|Rock|Pop|Jazz|Bitrate|Alt|Esc|F\d+|[A-Z]|v[\d.]+|≥ \d+ kbps|\d+ dB|&times;|https:\/\/\.\.\.)$/;
+  const body = html.slice(html.indexOf('<body>')).replace(/<!--[\s\S]*?-->/g, '');
+  for (const [, tag, text] of body.matchAll(/<([a-z][^<>]*)>([^<]*)/g)) {
+    const content = text.replace(/\s+/g, ' ').trim();
+    if (/\p{L}{2}/u.test(content) && !neutral.test(content) && !/id="listen-badge"/.test(tag)) {
+      assert.match(tag, /data-i18n=/, `Text ohne Übersetzung: ${content}`);
+    }
+    for (const [attr, data] of [
+      ['title', 'title'],
+      ['aria-label', 'aria'],
+      ['placeholder', 'placeholder'],
+    ]) {
+      const value = tag.match(new RegExp(`(?<![\\w-])${attr}="([^"]+)"`))?.[1];
+      if (value && !neutral.test(value) && !/id="visualizer"/.test(tag)) {
+        assert.match(tag, new RegExp(`data-i18n-${data}=`), `${attr} ohne Übersetzung: ${value}`);
+      }
+    }
+  }
+});
+
+test('i18n: keine festen deutschen Texte im Code', () => {
+  for (const [file, source] of [
+    ['main.js', main],
+    ['renderer', renderer + src('renderer.js') + src('renderer-stations.js') + src('history.js')],
+  ]) {
+    const code = source.replace(/^\s*\/\/.*$/gm, '').replace(/const CATEGORIES = \{[\s\S]*?\};/g, '');
+    const german = code.match(
+      /['"`>][^'"`\n]*(?:[äöüÄÖÜß]|\b(?:Möchtest|Keine|Fehler|Modus)\b)[^'"`\n]*['"`<]/g
+    );
+    assert.equal(german, null, `${file}: ${german?.[0]}`);
+  }
+});
+
+test('i18n: Visualizer-Beschreibung wird vom Renderer übersetzt', () => {
+  assert.ok(src('renderer.js').includes("describeMode: (label) => t('viz.label', label)"));
+});
+
+test('i18n: Sprache gilt ab App-Start, nicht erst nach dem Speichern', () => {
+  const init = src('renderer.js').split('// ── Init')[1];
+  assert.ok(
+    init.indexOf('applyLanguage(settings.lang)') < init.indexOf('getStations()'),
+    'applyLanguage fehlt im Start'
+  );
+});
+
+test('i18n: Verlaufszeiten und Platzhalter folgen der Sprache', async () => {
+  const code = src('i18n.js')
+    .replace(/export function/g, 'function')
+    .concat('\nglobalThis.api = { setLang, t, displayLanguage, displayGenre };');
+  const context = { document: { documentElement: {} } };
+  vm.runInNewContext(code, context);
+  assert.equal(context.api.displayGenre('Eigene'), 'Eigene');
+  context.api.setLang('en');
+  assert.equal(context.api.displayGenre('Eigene'), 'Custom');
+  assert.equal(context.api.t('history.minutes', 5), '5 min ago');
+  assert.equal(context.api.displayLanguage('Französisch'), 'French');
+  assert.ok(context.api.t('confirm.delete.body', 'A$&B').includes('A$&B'), 'Sendername wird verfälscht');
 });
 
 test('Release: User-Agent nutzt aktuelle Paketversion', () => {
@@ -1260,6 +1380,28 @@ test('mergeStations: API-Duplikat per Radio-Browser-Namenszusatz wird übersprun
   const api = [{ ...apiNew, id: 'a5', name: 'Deutschlandfunk | DLF | MP3 128k' }];
   const result = mergeStations(curated, api);
   assert.ok(!result.find((s) => s.id === 'a5'), 'Radio-Browser-Namenszusatz darf kein Duplikat erzeugen');
+});
+
+test('mergeStations: doppelte API-Sender erscheinen einmal, Sortierzeichen am Namensanfang fallen weg', () => {
+  const api = [
+    { ...apiNew, id: 'r1', name: 'Absolut Relax', streamUrl: 'https://edge19.example/relax' },
+    { ...apiNew, id: 'r2', name: 'Absolut Relax', streamUrl: 'https://relax.example/mp3?maxvbr=3' },
+    { ...apiNew, id: 'n1', name: '- 0 N - Smooth Jazz on Radio', streamUrl: 'https://on.example/1' },
+    { ...apiNew, id: 'n2', name: '_DEEJAY REMIXE', streamUrl: 'https://dj.example/1' },
+    { ...apiNew, id: 'n3', name: '---', streamUrl: 'https://dash.example/1' },
+  ];
+  const result = mergeStations([], api);
+  assert.deepEqual(
+    result.map((s) => s.name),
+    ['Absolut Relax', '0 N - Smooth Jazz on Radio', 'DEEJAY REMIXE', '---']
+  );
+  assert.equal(result[0].id, 'r1');
+});
+
+test('mapStation: Bitrate aus Radio Browser bleibt für den Bitratenfilter erhalten', () => {
+  const dto = { stationuuid: 'b', name: 'X', url: 'https://x.example/1' };
+  assert.equal(mapStation({ ...dto, bitrate: 128 }).bitrate, 128);
+  assert.equal(mapStation(dto).bitrate, 0);
 });
 
 test('mergeStations: regionale Namensvarianten bleiben erhalten', () => {
