@@ -24,6 +24,7 @@ const {
   tr,
 } = require('../src/tray-menu.js');
 const { validateStations } = require('./validate-stations.js');
+const { checkStream } = require('./check-streams.js');
 const { extractReleaseNotes, githubReleaseArgs } = require('./release-notes.js');
 
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
@@ -374,6 +375,42 @@ for (const [label, createServer] of Object.entries(icyServers))
     assert.deepEqual(seen, [title]);
     assert.equal(currentTitleBeforeStop, title);
   });
+
+for (const [label, createServer] of Object.entries(icyServers))
+  test(`Station Health: erkennt laufenden und leeren Stream (${label})`, async () => {
+    for (const [body, expected] of [
+      [Buffer.from('audio'), null],
+      [Buffer.alloc(0), 'empty body'],
+    ]) {
+      const server = createServer(body);
+      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+      try {
+        assert.equal(await checkStream(`http://127.0.0.1:${server.address().port}/stream`), expected);
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+    }
+  });
+
+test('Station Health: folgt Redirects und meldet echte Fehler', async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/ok') return res.end('audio');
+    if (req.url === '/hang') return;
+    if (req.url === '/404') return res.writeHead(404).end('weg');
+    res.writeHead(302, { location: req.url === '/loop' ? '/loop' : '/ok' }).end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    assert.equal(await checkStream(`${base}/redirect`), null);
+    assert.equal(await checkStream(`${base}/404`), 'HTTP 404');
+    assert.equal(await checkStream(`${base}/loop`), 'too many redirects');
+    assert.equal(await checkStream(`${base}/hang`, AbortSignal.timeout(100)), 'timeout');
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
 
 test('Main: Logger macht Rotationsfehler sichtbar', () => {
   assert.ok(
