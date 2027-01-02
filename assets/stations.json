@@ -281,8 +281,8 @@
   },
   {
     "id": "mdr-schlagerwelt",
-    "name": "MDR Schlagerwelt",
-    "streamUrl": "https://mdr-284290-0.sslcast.mdr.de/mdr/284290/0/mp3/high/stream.mp3",
+    "name": "ARD Schlagerwelt",
+    "streamUrl": "https://mdr-990801-0.sslcast.mdr.de/mdr/990801/0/mp3/high/stream.mp3",
     "iconUrl": "https://cdn.mdr.de/resources/global/img/mdrde/favicons/apple-icon-120x120.png",
     "genre": "Schlager",
     "country": "DE",
