@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.3
+
+- fix(health): accept stations with LF-only response headers
+- fix(stations): switch MDR Schlagerwelt to ARD Schlagerwelt
+
 ## 1.13.2
 
 - fix(update): ask before installing and restart afterwards
